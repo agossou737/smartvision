@@ -16,5 +16,5 @@ def test_writes_an_annotated_video_and_a_summary(bus_video, tmp_path):
     assert capture.get(cv2.CAP_PROP_FPS) == 10
     capture.release()
     assert summary.frames_analyzed == 10
-    assert summary.detections_by_class["bus"] == 10
+    assert summary.vehicles_by_class == {"bus": 1}
     assert summary.median_inference_ms > 0

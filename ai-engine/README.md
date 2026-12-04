@@ -1,6 +1,6 @@
 # ai-engine
 
-Moteur IA de Smart Vision : détection (YOLO11), puis tracking, comportement et parking dans les phases suivantes.
+Moteur IA de Smart Vision : détection (YOLO11) et tracking (ByteTrack), puis comportement et parking dans les phases suivantes.
 
 ## Installation (Python 3.14, CPU)
 
@@ -22,13 +22,15 @@ Les poids `models/yolo11n.pt` sont téléchargés automatiquement au premier usa
 
 Le script affiche les versions, le matériel (CUDA ou CPU), le temps médian d'inférence, les détections, et écrit l'image annotée dans `runs/`. Il accepte une image en argument, ainsi que `--model`, `--device` (`auto`, `cpu`, `cuda`) et `--runs`.
 
-## Détecter les véhicules d'une vidéo
+## Détecter et suivre les véhicules d'une vidéo
 
 ```bash
 .venv/bin/python -m smart_vision_ai.process_video entree.mp4 runs/sortie.mp4
 ```
 
-Options : `--analysis-fps` (10 par défaut), `--confidence` (0,35), `--image-size` (640), `--min-area-ratio` (part minimale de l'image occupée par une boîte), `--classes car truck`, `--hide-confidence`, `--model`, `--device`.
+Chaque véhicule reçoit un numéro de session stable (`Car #012 87%`) et sa trajectoire récente est tracée. La catégorie affichée est le vote, pondéré par la confiance, de toutes les détections de la session, ce qui évite qu'un camion oscille entre *Bus* et *Truck*. Le bilan compte les véhicules suivis, pas les boîtes.
+
+Options : `--analysis-fps` (10 par défaut), `--confidence` (0,35 : confiance minimale pour démarrer le suivi d'un véhicule ; le détecteur transmet au tracker toutes les boîtes dès 0,1 pour garder les véhicules partiellement masqués), `--lost-tolerance` (3 s pendant lesquelles un véhicule perdu garde son numéro), `--image-size` (640), `--min-area-ratio` (part minimale de l'image occupée par une boîte), `--classes car truck`, `--hide-confidence`, `--model`, `--device`.
 
 La vidéo produite ne contient que les images analysées, à la cadence d'analyse : chaque boîte correspond exactement à son image. Elle est encodée en MPEG-4 Part 2 (`mp4v`), lisible par VLC ou mpv mais pas par tous les navigateurs ; la diffusion web H.264 arrive avec MediaMTX (phase 8).
 
