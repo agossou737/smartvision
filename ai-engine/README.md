@@ -22,6 +22,16 @@ Les poids `models/yolo11n.pt` sont téléchargés automatiquement au premier usa
 
 Le script affiche les versions, le matériel (CUDA ou CPU), le temps médian d'inférence, les détections, et écrit l'image annotée dans `runs/`. Il accepte une image en argument, ainsi que `--model`, `--device` (`auto`, `cpu`, `cuda`) et `--runs`.
 
+## Détecter les véhicules d'une vidéo
+
+```bash
+.venv/bin/python -m smart_vision_ai.process_video entree.mp4 runs/sortie.mp4
+```
+
+Options : `--analysis-fps` (10 par défaut), `--confidence` (0,35), `--image-size` (640), `--min-area-ratio` (part minimale de l'image occupée par une boîte), `--classes car truck`, `--hide-confidence`, `--model`, `--device`.
+
+La vidéo produite ne contient que les images analysées, à la cadence d'analyse : chaque boîte correspond exactement à son image. Elle est encodée en MPEG-4 Part 2 (`mp4v`), lisible par VLC ou mpv mais pas par tous les navigateurs ; la diffusion web H.264 arrive avec MediaMTX (phase 8).
+
 ## Tests
 
 ```bash

@@ -1,20 +1,12 @@
-from pathlib import Path
-
-import cv2
 import pytest
-import ultralytics
 
 from smart_vision_ai.detection.ultralytics_detector import UltralyticsDetector
-
-BUS_IMAGE = Path(ultralytics.__file__).parent / "assets" / "bus.jpg"
-MODEL_PATH = Path(__file__).parents[1] / "models" / "yolo11n.pt"
+from tests.conftest import MODEL_PATH
 
 
 @pytest.fixture(scope="module")
-def frame():
-    image = cv2.imread(str(BUS_IMAGE))
-    assert image is not None, f"cannot read {BUS_IMAGE}"
-    return image
+def frame(bus_frame):
+    return bus_frame
 
 
 @pytest.fixture(scope="module")
