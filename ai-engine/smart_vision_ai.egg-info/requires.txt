@@ -1,0 +1,10 @@
+torch>=2.15
+torchvision>=0.29
+ultralytics<8.5,>=8.4
+opencv-python-headless>=4.10
+numpy>=2.4
+supervision<0.33,>=0.32
+trackers<3,>=2.7
+
+[dev]
+pytest>=8

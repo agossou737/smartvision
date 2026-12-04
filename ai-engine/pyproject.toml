@@ -1,0 +1,26 @@
+[project]
+name = "smart-vision-ai"
+version = "0.1.0"
+description = "Smart Vision AI engine: vehicle detection, tracking and behavior classification"
+requires-python = ">=3.14"
+dependencies = [
+    "torch>=2.15",
+    "torchvision>=0.29",
+    "ultralytics>=8.4,<8.5",
+    "numpy>=2.4",
+    "supervision>=0.32,<0.33",
+    "trackers>=2.7,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["smart_vision_ai*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
