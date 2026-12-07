@@ -52,7 +52,7 @@ class _Motion:
     first_seen: float
     smoothed: tuple[float, float] | None = None
     box_height: float = 0.0
-    history: deque[tuple[float, float, float]] = field(default_factory=deque)
+    history: deque[tuple[float, float, float, float]] = field(default_factory=deque)
     still_anchor: tuple[float, float] | None = None
     still_since: float | None = None
     moving_since: float | None = None
@@ -61,7 +61,8 @@ class _Motion:
 class BehaviorClassifier:
     """Classifies tracked vehicles as PARKED, DRIVING, STOPPED or UNKNOWN from their position history.
 
-    Independent of the detector: it only reads the bottom-centre positions stored on each session.
+    Independent of the detector: it reads the bottom-centre positions stored on each session and the box height.
+    Speed combines image displacement (in box heights) and relative change of box size (motion in depth).
     One instance per camera.
     """
 
@@ -108,16 +109,19 @@ class BehaviorClassifier:
             motion.smoothed = (alpha * x + (1 - alpha) * sx, alpha * y + (1 - alpha) * sy)
             motion.box_height = alpha * box_height + (1 - alpha) * motion.box_height
 
-        motion.history.append((t, *motion.smoothed))
+        motion.history.append((t, *motion.smoothed, motion.box_height))
         while motion.history[0][0] < t - config.window:
             motion.history.popleft()
 
         # Comparing the ends of a sliding window, not consecutive frames, keeps box jitter out of the speed...
-        start_t, start_x, start_y = motion.history[0]
+        start_t, start_x, start_y, start_height = motion.history[0]
         span = t - start_t
         speed = None
-        if span >= config.window / 2 and motion.box_height > 0:
-            speed = math.dist((start_x, start_y), motion.smoothed) / span / motion.box_height
+        if span >= config.window / 2 and motion.box_height > 0 and start_height > 0:
+            planar = math.dist((start_x, start_y), motion.smoothed) / motion.box_height
+            # A vehicle moving along the camera axis barely shifts in the image but its box grows or shrinks...
+            depth = abs(math.log(motion.box_height / start_height))
+            speed = math.hypot(planar, depth) / span
 
         if speed is not None and speed < config.still_speed:
             drifted = (

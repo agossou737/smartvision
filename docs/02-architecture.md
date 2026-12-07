@@ -238,7 +238,7 @@ Il est indépendant de YOLO. Pour chaque session, à chaque image analysée :
 
 1. **Point de référence** : le point bas-centre de la boîte, lissé par moyenne mobile exponentielle (alpha 0,5), pour absorber l'instabilité des boîtes d'une image à l'autre.
 2. **Normalisation** : les déplacements sont divisés par la hauteur moyenne de la boîte. Ainsi, « 1,0 » vaut « une hauteur de véhicule », quelle que soit la distance à la caméra (la perspective est absorbée sans calibration).
-3. **Vitesse** : déplacement normalisé du point lissé sur une fenêtre glissante `W` (2 s par défaut), divisé par la durée réelle écoulée (horodatages des images, pas leur nombre).
+3. **Vitesse** : sur une fenêtre glissante `W` (2 s par défaut), combinaison du déplacement normalisé du point lissé et de la variation relative de taille de la boîte, `hypot(déplacement / hauteur, |ln(h_fin / h_début)|) / durée`, avec la durée réelle écoulée (horodatages des images, pas leur nombre). Le second terme capte le mouvement en profondeur : un véhicule qui s'éloigne dans l'axe de la caméra bouge peu dans l'image mais sa boîte rétrécit (constaté en phase 5 sur une vidéo d'autoroute en téléobjectif).
 4. **Immobilité** : un véhicule est immobile si sa vitesse reste sous `still_speed` **et** si son point reste dans un rayon `still_radius` autour de son point d'ancrage d'immobilité. Ce second critère évite qu'une dérive lente soit prise pour de l'immobilité. `still_since` est l'instant où l'immobilité a commencé.
 5. **Qualité** : taux de détection sur la fenêtre (images où la session a été vue, divisées par les images analysées).
 
@@ -269,6 +269,7 @@ Paramètres par défaut, ajustables par caméra (`ai_configurations`) :
 | `park_time_in_zone` | 20 s | Temps d'immobilisation pour PARKED dans une place ou une zone de stationnement |
 | `lost_tolerance` | 3 s | Durée pendant laquelle une session perdue garde son état |
 | `reid_window` | 60 s | Fenêtre de réassociation d'un véhicule PARKED disparu |
+| `reid_radius` | 0,3 hauteur | Distance maximale entre une nouvelle piste et le point de stationnement d'une session en attente |
 | `min_quality` | 0,4 | Taux de détection minimal sur la fenêtre |
 
 **Distinction entre STOPPED et PARKED** : un véhicule arrêté à un feu ou dans un embouteillage reste STOPPED tant que son immobilité dure moins que `park_time`, généralement bien plus long qu'un cycle de feu. Dans une zone de circulation, `park_time_in_zone` ne s'applique pas. Un véhicule déjà immobile à son apparition (vidéo démarrée sur un parking plein) passe directement de UNKNOWN à PARKED au bout de `park_time`.
@@ -276,7 +277,7 @@ Paramètres par défaut, ajustables par caméra (`ai_configurations`) :
 **Occultation et réidentification** :
 
 - ByteTrack garde une piste perdue pendant `lost_tolerance` (tampon `lost_track_buffer`) et la reprend si le véhicule réapparaît.
-- Au-delà, une session PARKED perdue est mise en attente pendant `reid_window`. Si une nouvelle piste de même catégorie apparaît dans `still_radius` de son ancrage, elle reprend la session existante au lieu d'en créer une. C'est le cas typique d'un piéton ou d'un camion qui masque une voiture garée.
+- Au-delà, une session PARKED perdue est mise en attente pendant `reid_window`. Si une nouvelle piste de même catégorie apparaît à moins de `reid_radius` de son point de stationnement, elle reprend la session existante au lieu d'en créer une. C'est le cas typique d'un piéton ou d'un camion qui masque une voiture garée.
 - Une session DRIVING perdue au-delà de `lost_tolerance` est close (VEHICLE_EXITED si elle était près d'un bord ou d'une zone de sortie).
 
 Cette réassociation reste **géométrique**. Une réidentification par apparence (embeddings) est une évolution prévue via l'interface `Reidentifier`.

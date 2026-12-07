@@ -1,6 +1,6 @@
 # ai-engine
 
-Moteur IA de Smart Vision : détection (YOLO11) et tracking (ByteTrack), puis comportement et parking dans les phases suivantes.
+Moteur IA de Smart Vision : détection (YOLO11), tracking (ByteTrack) et classification PARKED / DRIVING / STOPPED / UNKNOWN ; les zones et le parking arrivent en phase 6.
 
 ## Installation (Python 3.14, CPU)
 
@@ -30,7 +30,11 @@ Le script affiche les versions, le matériel (CUDA ou CPU), le temps médian d'i
 
 Chaque véhicule reçoit un numéro de session stable (`Car #012 87%`) et sa trajectoire récente est tracée. La catégorie affichée est le vote, pondéré par la confiance, de toutes les détections de la session, ce qui évite qu'un camion oscille entre *Bus* et *Truck*. Le bilan compte les véhicules suivis, pas les boîtes.
 
-Options : `--analysis-fps` (10 par défaut), `--confidence` (0,35 : confiance minimale pour démarrer le suivi d'un véhicule ; le détecteur transmet au tracker toutes les boîtes dès 0,1 pour garder les véhicules partiellement masqués), `--lost-tolerance` (3 s pendant lesquelles un véhicule perdu garde son numéro), `--image-size` (640), `--min-area-ratio` (part minimale de l'image occupée par une boîte), `--classes car truck`, `--hide-confidence`, `--model`, `--device`.
+L'état de chaque véhicule s'affiche dans son libellé (`Car #012 [Parked] 87%`) et dans sa couleur : vert PARKED, violet DRIVING, orange STOPPED, gris UNKNOWN. L'algorithme et ses paramètres sont décrits dans `docs/02-architecture.md`, section 2.6. Un véhicule reste UNKNOWN environ 2 s après son apparition, le temps de mesurer sa vitesse et de confirmer le mouvement. Un véhicule garé masqué puis revu au même endroit dans les 60 s reprend son numéro.
+
+Limite : la caméra doit être fixe. Sur une vidéo de drone en mouvement, tous les véhicules paraissent rouler (compensation du mouvement de caméra non implémentée).
+
+Options : `--analysis-fps` (10 par défaut), `--confidence` (0,35 : confiance minimale pour démarrer le suivi d'un véhicule ; le détecteur transmet au tracker toutes les boîtes dès 0,1 pour garder les véhicules partiellement masqués), `--lost-tolerance` (3 s pendant lesquelles un véhicule perdu garde son numéro), `--park-time` (60 s d'immobilité avant PARKED), `--image-size` (640), `--min-area-ratio` (part minimale de l'image occupée par une boîte), `--classes car truck`, `--hide-confidence`, `--model`, `--device`.
 
 La vidéo produite ne contient que les images analysées, à la cadence d'analyse : chaque boîte correspond exactement à son image. Elle est encodée en MPEG-4 Part 2 (`mp4v`), lisible par VLC ou mpv mais pas par tous les navigateurs ; la diffusion web H.264 arrive avec MediaMTX (phase 8).
 
