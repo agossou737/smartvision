@@ -10,6 +10,8 @@ from app.schemas.cameras import FILE_SOURCE
 
 FILE_SOURCE_USER = "file-source"
 API_USER = "backend-api"
+# The RTSP user whose password is a stream ticket (the engine, and the backend for snapshots).
+ENGINE_USER = "ai-engine"
 
 
 class MediaServerError(Exception):

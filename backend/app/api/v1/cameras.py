@@ -18,7 +18,7 @@ from app.models import Camera, UserCameraAccess
 from app.schemas.cameras import CameraCreate, CameraRead, CameraUpdate, check_source, host_of
 from app.services.audit import record
 from app.services import stream_tickets
-from app.services.mediamtx import MediaServerError, stream_name, sync_camera
+from app.services.mediamtx import ENGINE_USER, MediaServerError, stream_name, sync_camera
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 CAMERA_WRITERS = ("SUPER_ADMIN", "ADMIN")
@@ -188,3 +188,24 @@ async def stream_ticket(
         raise Conflict("camera is disabled")
     key = request.app.state.settings.stream_ticket_secret.get_secret_value().encode()
     return {"ticket": stream_tickets.issue(key, camera.id, body.action), "expires_in": stream_tickets.LIFETIME}
+
+
+@router.get("/{camera_id}/snapshot", response_class=Response, responses={200: {"content": {"image/jpeg": {}}}})
+async def camera_snapshot(
+    camera_id: Id, request: Request, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> Response:
+    """A recent frame of the camera, for its thumbnail and the zone editor."""
+    camera = await camera_for(camera_id, user, session)
+    if not camera.is_enabled:
+        raise Conflict("camera is disabled")
+    cache = request.app.state.snapshots
+    frame = cache.get(camera.id)
+    if frame is None:
+        settings = request.app.state.settings
+        ticket = stream_tickets.issue(settings.stream_ticket_secret.get_secret_value().encode(), camera.id, "read")
+        url = f"rtsp://{ENGINE_USER}:{ticket}@{settings.mediamtx_rtsp_address}/{stream_name(camera.id)}"
+        frame = await request.app.state.grab_frame(url)
+        if frame is None:
+            raise ServiceUnavailable("no frame received yet")
+        cache.put(camera.id, frame)
+    return Response(frame, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=10"})

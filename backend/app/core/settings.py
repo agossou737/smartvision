@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     keycloak_audience: str = "smart-vision-api"
     jwks_url: str | None = None
     encryption_key: SecretStr
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:5174"]
     # Root of the per-camera passwords MediaMTX's FFmpeg uses to publish FILE cameras; never sent as such.
     mediamtx_publish_secret: SecretStr
     # The backend's credential on MediaMTX's control API (the API runs commands and holds camera passwords).
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Only MediaMTX may call the auth hook.
     mediamtx_hook_clients: list[str] = ["127.0.0.1", "::1"]
     mediamtx_api_url: str = "http://127.0.0.1:9997"
+    mediamtx_rtsp_address: str = "127.0.0.1:8554"
     # FILE cameras: the backend checks files in media_dir, MediaMTX reads the same folder at mediamtx_media_dir.
     media_dir: Path = Path(__file__).parents[3] / "media" / "videos"
     mediamtx_media_dir: str = "/media/videos"

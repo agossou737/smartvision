@@ -14,12 +14,11 @@ from app.models import Camera
 from app.schemas.common import BIGINT_MAX
 from app.services import stream_tickets
 from app.services.audit import record
-from app.services.mediamtx import API_USER, FILE_SOURCE_USER, file_source_password
+from app.services.mediamtx import API_USER, ENGINE_USER, FILE_SOURCE_USER, file_source_password
 
 # Not under /api/v1: only MediaMTX calls it, and the reverse proxy must not publish it.
 router = APIRouter(prefix="/internal/mediamtx", tags=["internal"], include_in_schema=False)
 PATH_PATTERN = re.compile(r"^cam_([1-9][0-9]{0,18})(_ai)?$")
-ENGINE_USER = "ai-engine"
 # One audit row per (person, path) and minute: HLS players retry every few seconds.
 DENIAL_AUDIT_INTERVAL = 60.0
 HUMAN_PLAYERS = ("webrtc", "hls")

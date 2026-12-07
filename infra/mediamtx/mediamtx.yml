@@ -24,11 +24,11 @@ moq: false
 
 hls: true
 hlsAddress: 127.0.0.1:8888
-hlsAllowOrigins: ["http://localhost:5173"]
+hlsAllowOrigins: ["http://localhost:5174"]
 
 webrtc: true
 webrtcAddress: 127.0.0.1:8889
-webrtcAllowOrigins: ["http://localhost:5173"]
+webrtcAllowOrigins: ["http://localhost:5174"]
 webrtcLocalUDPAddress: 127.0.0.1:8189
 
 # Camera sources (cam_N) come from the backend through the control API, never from this file (risk R10).

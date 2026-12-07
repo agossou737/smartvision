@@ -14,6 +14,7 @@ from app.core.settings import Settings
 from app.db import make_engine, session_factory_for
 from app.models import Camera
 from app.services.mediamtx import media_client, sync_camera
+from app.services.snapshots import SnapshotCache, grab_rtsp_frame
 from app.websocket import route as websocket
 from app.websocket.hub import Hub
 
@@ -57,6 +58,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.hub = Hub()
     app.state.stream_denials = {}
+    app.state.snapshots = SnapshotCache()
+    app.state.grab_frame = grab_rtsp_frame
     app.state.mediamtx = media_client(settings)
     install_problem_handlers(app)
     for module in (health, me, cameras, layout, ai_configurations, history, alerts, users):
