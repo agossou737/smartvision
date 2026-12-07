@@ -1,0 +1,40 @@
+{
+  "title": "[en] Tableau de bord",
+  "camera_filter": "[en] Caméra",
+  "all_cameras": "[en] Toutes les caméras",
+  "free_title": "[en] Places libres",
+  "free_of": "[en] places libres sur",
+  "occupied_rate": "[en] {{rate}} occupées",
+  "updated_at": "[en] mis à jour à",
+  "no_spaces": "[en] Aucune place définie. Dessinez-les dans l'éditeur de zones.",
+  "open_editor": "[en] Ouvrir l'éditeur de zones",
+  "no_zone": "[en] sans zone",
+  "group": "[en] {{camera}}, {{zone}}",
+  "group_free": "[en] {{free}} / {{total}} libres",
+  "spaces_of": "[en] Places de {{name}}",
+  "space": {
+    "FREE": "[en] {{label}} libre",
+    "OCCUPIED": "[en] {{label}} occupée",
+    "UNAVAILABLE": "[en] {{label}} indisponible"
+  },
+  "legend": {
+    "FREE": "[en] Libre",
+    "OCCUPIED": "[en] Occupée",
+    "UNAVAILABLE": "[en] Indisponible"
+  },
+  "alerts": {
+    "title": "[en] Alertes à traiter",
+    "all": "[en] Toutes les alertes",
+    "none": "[en] Aucune alerte à traiter.",
+    "open": "[en] Ouvrir",
+    "status": {
+      "NEW": "[en] Nouvelle",
+      "ACKNOWLEDGED": "[en] Prise en charge"
+    }
+  },
+  "cameras": {
+    "title": "[en] Caméras",
+    "online": "[en] {{online}} / {{total}} en ligne",
+    "none": "[en] Aucune caméra."
+  }
+}

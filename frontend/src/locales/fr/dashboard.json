@@ -1,0 +1,40 @@
+{
+  "title": "Tableau de bord",
+  "camera_filter": "Caméra",
+  "all_cameras": "Toutes les caméras",
+  "free_title": "Places libres",
+  "free_of": "places libres sur",
+  "occupied_rate": "{{rate}} occupées",
+  "updated_at": "mis à jour à",
+  "no_spaces": "Aucune place définie. Dessinez-les dans l'éditeur de zones.",
+  "open_editor": "Ouvrir l'éditeur de zones",
+  "no_zone": "sans zone",
+  "group": "{{camera}}, {{zone}}",
+  "group_free": "{{free}} / {{total}} libres",
+  "spaces_of": "Places de {{name}}",
+  "space": {
+    "FREE": "{{label}} libre",
+    "OCCUPIED": "{{label}} occupée",
+    "UNAVAILABLE": "{{label}} indisponible"
+  },
+  "legend": {
+    "FREE": "Libre",
+    "OCCUPIED": "Occupée",
+    "UNAVAILABLE": "Indisponible"
+  },
+  "alerts": {
+    "title": "Alertes à traiter",
+    "all": "Toutes les alertes",
+    "none": "Aucune alerte à traiter.",
+    "open": "Ouvrir",
+    "status": {
+      "NEW": "Nouvelle",
+      "ACKNOWLEDGED": "Prise en charge"
+    }
+  },
+  "cameras": {
+    "title": "Caméras",
+    "online": "{{online}} / {{total}} en ligne",
+    "none": "Aucune caméra."
+  }
+}
