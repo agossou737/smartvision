@@ -1,0 +1,21 @@
+{
+  "title": "[en] Journal d'audit",
+  "count_one": "[en] {{count}} entrée affichée",
+  "count_other": "[en] {{count}} entrées affichées",
+  "empty": "[en] Aucune action enregistrée pour l'instant.",
+  "load_more": "[en] Charger plus",
+  "actor_system": "[en] Système ({{type}})",
+  "actor_fallback": "[en] Compte {{id}}",
+  "columns": {
+    "time": "[en] Date",
+    "actor": "[en] Auteur",
+    "action": "[en] Action",
+    "target": "[en] Cible",
+    "outcome": "[en] Résultat",
+    "ip": "[en] Adresse IP"
+  },
+  "outcomes": {
+    "SUCCESS": "[en] Réussie",
+    "DENIED": "[en] Refusée"
+  }
+}

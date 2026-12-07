@@ -1,0 +1,26 @@
+{
+  "title": "Utilisateurs",
+  "count_one": "{{count}} compte",
+  "count_other": "{{count}} comptes",
+  "intro": "Les comptes et les rôles se gèrent dans Keycloak. Ici, vous choisissez les caméras que chaque compte peut voir.",
+  "empty": "Aucun compte ne s'est encore connecté.",
+  "inactive": "Inactif",
+  "all_cameras": "Toutes",
+  "cameras_count_one": "{{count}} caméra",
+  "cameras_count_other": "{{count}} caméras",
+  "columns": {
+    "name": "Nom",
+    "role": "Rôle",
+    "cameras": "Caméras visibles",
+    "actions": "Actions"
+  },
+  "grants": {
+    "button": "Droits",
+    "open": "Droits de {{name}}",
+    "title": "Caméras visibles par {{name}}",
+    "description": "Cochez les caméras que ce compte peut voir en direct, dans l'historique et dans les alertes.",
+    "no_camera": "Aucune caméra à attribuer.",
+    "save": "Enregistrer les droits",
+    "saved": "Droits de {{name}} enregistrés."
+  }
+}

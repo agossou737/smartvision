@@ -1,0 +1,21 @@
+{
+  "title": "Journal d'audit",
+  "count_one": "{{count}} entrée affichée",
+  "count_other": "{{count}} entrées affichées",
+  "empty": "Aucune action enregistrée pour l'instant.",
+  "load_more": "Charger plus",
+  "actor_system": "Système ({{type}})",
+  "actor_fallback": "Compte {{id}}",
+  "columns": {
+    "time": "Date",
+    "actor": "Auteur",
+    "action": "Action",
+    "target": "Cible",
+    "outcome": "Résultat",
+    "ip": "Adresse IP"
+  },
+  "outcomes": {
+    "SUCCESS": "Réussie",
+    "DENIED": "Refusée"
+  }
+}

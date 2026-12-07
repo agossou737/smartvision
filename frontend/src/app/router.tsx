@@ -31,6 +31,14 @@ export const screens: RouteObject[] = [
       { path: "cameras/:cameraId/zones", lazy: () => import("@/features/zones/ZonesPage").then((m) => ({ Component: m.ZonesPage })) },
     ],
   },
+  {
+    element: <RequireRole superAdmin />,
+    errorElement: <RouteError />,
+    children: [
+      { path: "users", lazy: () => import("@/features/users/UsersPage").then((m) => ({ Component: m.UsersPage })) },
+      { path: "audit", lazy: () => import("@/features/users/AuditPage").then((m) => ({ Component: m.AuditPage })) },
+    ],
+  },
 ];
 
 export const router = createBrowserRouter([

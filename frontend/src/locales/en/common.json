@@ -19,7 +19,8 @@
     "SUPER_ADMIN": "[en] Super administrateur",
     "ADMIN": "[en] Administrateur",
     "SUPERVISOR": "[en] Superviseur",
-    "OPERATOR": "[en] Opérateur"
+    "OPERATOR": "[en] Opérateur",
+    "AI_ENGINE": "[en] Moteur IA (compte de service)"
   },
   "theme": {
     "to_dark": "[en] Passer au thème sombre",
