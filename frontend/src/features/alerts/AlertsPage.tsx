@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { QueryError } from "@/components/QueryError";
@@ -8,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCameras } from "@/features/cameras/queries";
+import { useLiveStore } from "@/features/live-state/useLiveStore";
 import { AlertAction, AlertStatusText } from "./AlertActions";
 import { ALERT_STATUSES, useAlerts, type AlertFilters } from "./queries";
 import { useOpenAlertsCount } from "./useOpenAlertsCount";
@@ -25,6 +27,11 @@ export function AlertsPage() {
   const openCount = useOpenAlertsCount();
   const cameras = useCameras();
   const cameraName = (id: number) => cameras.data?.items.find((item) => item.id === id)?.name ?? t("alerts.camera_fallback", { id });
+  const cameraIds = cameras.data?.items.map((item) => item.id).join(",");
+  // The hub sends ALERT_UPDATED only to sockets subscribed to the alert's camera.
+  useEffect(() => {
+    if (cameraIds !== undefined) useLiveStore.getState().watchCameras(cameraIds ? cameraIds.split(",").map(Number) : []);
+  }, [cameraIds]);
   const dateTime = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
   const rows = alerts.data?.pages.flatMap((page) => page.items) ?? [];
   const filtered = Boolean(filters.status || filters.camera_id);

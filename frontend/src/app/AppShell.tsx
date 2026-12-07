@@ -5,6 +5,7 @@ import { NavLink, Outlet } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Toaster } from "@/components/ui/sonner";
 import { primaryRole, useSession } from "@/features/auth/useSession";
 import { navigationFor } from "./navigation";
 import { usePreferences } from "./preferences";
@@ -93,6 +94,8 @@ export function AppShell({ openAlerts }: { openAlerts: number }) {
       <main className="min-w-0 flex-1 p-4 md:p-6">
         <Outlet />
       </main>
+      {/* The app has no next-themes provider; the theme comes from the stored preference. */}
+      <Toaster theme={theme} />
     </div>
   );
 }

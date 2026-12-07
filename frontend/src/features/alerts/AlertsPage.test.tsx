@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, expect, test } from "vitest";
 import { camera } from "@/features/cameras/fixtures";
-import { routeMessage } from "@/features/live-state/useLiveStore";
+import { routeMessage, useLiveStore } from "@/features/live-state/useLiveStore";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 import { AlertsPage } from "./AlertsPage";
@@ -61,4 +61,11 @@ test("an ALERT_UPDATED message updates the row without reload", async () => {
 test("an operator sees alerts without actions", async () => {
   renderRoutes(routes, { path: "/alerts" });
   expect(within(await row()).queryByRole("button", { name: "Prendre en charge" })).not.toBeInTheDocument();
+});
+
+test("the alerts page subscribes to its cameras so ALERT_UPDATED reaches it", async () => {
+  useLiveStore.setState({ cameraIds: [] });
+  renderRoutes(routes, { path: "/alerts" });
+  await row();
+  await expect.poll(() => useLiveStore.getState().cameraIds).toEqual([3]);
 });

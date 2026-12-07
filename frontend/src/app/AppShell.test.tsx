@@ -31,3 +31,8 @@ test("the alerts badge shows the open count", () => {
   renderShell(3);
   expect(screen.getByRole("link", { name: /Alertes/ })).toHaveTextContent("3");
 });
+
+test("the shell mounts the toast region every screen announces to", () => {
+  renderShell(0);
+  expect(screen.getByRole("region", { name: /^Notifications/ })).toBeInTheDocument();
+});
