@@ -10,6 +10,7 @@ dependencies = [
     "numpy>=2.4",
     "supervision>=0.32,<0.33",
     "trackers>=2.7,<3",
+    "httpx>=0.28",
 ]
 
 [project.optional-dependencies]

@@ -55,12 +55,17 @@ def load_layout(path: Path) -> ParkingLayout:
         data = json.loads(Path(path).read_text())
     except (OSError, json.JSONDecodeError) as error:
         raise LayoutError(f"cannot read layout {path}: {error}") from error
+    return parse_layout(data, origin=str(path))
+
+
+def parse_layout(data: dict, *, origin: str = "layout") -> ParkingLayout:
+    """Validates a layout already decoded from JSON, such as the backend's /cameras/{id}/layout answer."""
     try:
         return _parse(data)
     except LayoutError:
         raise
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise LayoutError(f"invalid layout {path}: {type(error).__name__} {error}") from error
+        raise LayoutError(f"invalid layout {origin}: {type(error).__name__} {error}") from error
 
 
 def _parse(data: dict) -> ParkingLayout:

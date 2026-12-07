@@ -4,28 +4,24 @@ import argparse
 import json
 import statistics
 import sys
-import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 
-from smart_vision_ai.behavior.classifier import BehaviorClassifier, BehaviorConfig, VehicleState
+from smart_vision_ai.behavior.classifier import BehaviorConfig, VehicleState
 from smart_vision_ai.detection.detector import Detector
 from smart_vision_ai.detection.ultralytics_detector import VEHICLE_CLASSES, UltralyticsDetector
 from smart_vision_ai.parking.layout import LayoutError, ParkingLayout, load_layout
-from smart_vision_ai.parking.occupancy import ParkingAnalyzer
-from smart_vision_ai.publishing.annotator import VehicleAnnotator, draw_layout, vehicle_label
-from smart_vision_ai.tracking.sessions import SessionRegistry, TrackSession
+from smart_vision_ai.pipeline import FramePipeline
+from smart_vision_ai.tracking.sessions import TrackSession
 from smart_vision_ai.tracking.tracker import VehicleTracker
 from smart_vision_ai.video.camera_reader import read_frames, source_size
 
 ENGINE_ROOT = Path(__file__).parents[1]
 # ByteTrack recovers partly hidden vehicles from weak boxes, so the detector keeps everything above this floor...
 DETECTION_FLOOR = 0.1
-# Event names of docs/01 F9; a fall back to UNKNOWN is a measurement gap, not a business event.
-STATE_EVENTS = {"DRIVING": "VEHICLE_MOVING", "STOPPED": "VEHICLE_STOPPED", "PARKED": "VEHICLE_PARKED"}
 
 
 @dataclass
@@ -60,16 +56,21 @@ def process_video(
     events_path: Path | None = None,
 ) -> VideoSummary:
     # The output keeps only analysed frames, at the analysis rate, so every drawn box matches its image...
-    tracker = tracker or VehicleTracker(lost_tolerance=lost_tolerance)
-    registry = SessionRegistry(lost_tolerance=lost_tolerance)
-    classifier = BehaviorClassifier(behavior or BehaviorConfig(analysis_fps=analysis_fps))
-    annotator = VehicleAnnotator()
     width, height = source_size(source)
+    pipeline = FramePipeline(
+        detector,
+        tracker=tracker or VehicleTracker(lost_tolerance=lost_tolerance),
+        behavior=behavior or BehaviorConfig(analysis_fps=analysis_fps),
+        lost_tolerance=lost_tolerance,
+        show_confidence=show_confidence,
+        layout=layout,
+        width=width,
+        height=height,
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), analysis_fps, (width, height))
     if not writer.isOpened():
         raise RuntimeError(f"cannot write video {output}")
-    parking = ParkingAnalyzer(layout, width, height) if layout else None
     if events_path:
         events_path.parent.mkdir(parents=True, exist_ok=True)
     events_file = events_path.open("w", buffering=1) if events_path else None
@@ -79,63 +80,23 @@ def process_video(
     try:
         for frame in read_frames(source, analysis_fps=analysis_fps):
             timestamp = frame.timestamp
-            start = time.perf_counter()
-            detections = detector.detect(frame.image)
-            summary.inference_ms.append((time.perf_counter() - start) * 1000)
+            result = pipeline.process(frame.image, timestamp)
+            summary.inference_ms.append(result.inference_ms)
             summary.frames_analyzed += 1
-
-            events: list[dict] = []
-            tracked = tracker.update(detections, timestamp=timestamp)
-            sessions = registry.update(tracked, timestamp=timestamp)
-            box_heights = tracked.xyxy[:, 3] - tracked.xyxy[:, 1]
-            for session, box_height in zip(sessions, box_heights):
-                in_zone = parking.in_parking_zone(session) if parking else False
-                change = classifier.update(session, box_height=float(box_height), in_parking_zone=in_zone)
-                if change:
-                    summary.state_changes[change.current] += 1
-                    if change.current in STATE_EVENTS:
-                        events.append(_state_event(change))
-            alive = registry.active + registry.held
-            classifier.retain(alive)
-            if parking:
-                events += parking.update(alive, timestamp=timestamp)
-            for event in events:
+            summary.state_changes.update(result.state_changes)
+            for event in result.events:
                 summary.events[event["type"]] += 1
                 if events_file:
                     events_file.write(json.dumps(event) + "\n")
-            events.clear()
-
-            states = [VehicleState(session.state) for session in sessions]
-            labels = [
-                vehicle_label(
-                    session.category, session.display_number, state, confidence, show_confidence=show_confidence
-                )
-                for session, state, confidence in zip(sessions, states, tracked.confidence)
-            ]
-            annotated = annotator.annotate(frame.image, tracked, labels=labels, states=states)
-            writer.write(draw_layout(annotated, parking) if parking else annotated)
+            writer.write(result.annotated)
     finally:
         writer.release()
         if events_file:
             events_file.close()
 
-    registry.close_all(timestamp=timestamp)
-    summary.sessions = registry.closed
-    summary.parking = parking.counters() if parking else None
+    summary.sessions = pipeline.close(timestamp)
+    summary.parking = pipeline.parking.counters() if pipeline.parking else None
     return summary
-
-
-def _state_event(change) -> dict:
-    session = change.session
-    return {
-        "type": STATE_EVENTS[change.current],
-        "occurred_at": round(change.timestamp, 3),
-        "session_id": str(session.id),
-        "display_number": session.display_number,
-        "category": session.category,
-        "previous_state": change.previous,
-        "state": change.current,
-    }
 
 
 def main() -> int:

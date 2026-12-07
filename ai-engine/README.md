@@ -77,6 +77,23 @@ Couleurs des places : vert libre, rouge occupée, gris indisponible ; zones REST
 
 Limite en vue aérienne verticale : le point bas-centre d'une boîte vue de dessus est l'arrière (ou l'avant) du véhicule, pas son centre ; les polygones des places doivent couvrir le bord inférieur des véhicules (voir l'exemple).
 
+## Analyser une caméra en direct
+
+```bash
+cp .env.example .env   # SV_AI_CLIENT_SECRET : secret du client Keycloak smart-vision-ai-engine
+.venv/bin/python -m smart_vision_ai.camera_worker --camera-id 3
+```
+
+Le worker s'authentifie auprès de Keycloak (client credentials), lit dans l'API la caméra, sa configuration IA et ses zones, puis :
+
+- lit le flux brut `cam_3` de MediaMTX et ne garde que l'image la plus récente ;
+- l'analyse à la cadence `analysis_fps` de la configuration et publie le flux annoté `cam_3_ai` en H.264 (FFmpeg, `libx264`) ;
+- écrit les événements dans `runs/cam_3.jsonl` (option `--events`) ;
+- se reconnecte seul après une coupure (attentes 1, 2, 4, 8, 16 puis 30 s), avec un ticket neuf à chaque connexion ;
+- s'arrête proprement sur Ctrl+C ou SIGTERM.
+
+Options : `--api` (défaut `http://127.0.0.1:8001`), `--rtsp` (défaut `rtsp://127.0.0.1:8554`), `--token-url`, `--device`. Le modèle choisi dans la configuration doit être présent dans `models/` : le worker refuse de le télécharger. Les identifiants n'apparaissent jamais dans les journaux. Un worker par caméra ; la supervision de plusieurs caméras arrive en phase 10.
+
 ## Tests
 
 ```bash
