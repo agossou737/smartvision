@@ -113,7 +113,9 @@ Le cahier des charges liste 7 services. Ils se répartissent ainsi en composants
 
 ### `frontend`
 
-- React, TypeScript strict, Vite, Tailwind CSS, shadcn/ui, Lucide, React Router, TanStack Query (données REST), Zustand (session, préférences d'affichage, état live poussé par WebSocket), Recharts, Axios.
+- React, TypeScript strict, Vite, Tailwind CSS v4, shadcn/ui, Lucide, React Router, TanStack Query (données REST), Zustand (préférences d'affichage, état live poussé par WebSocket), react-hook-form et zod (formulaires), react-i18next (textes), Recharts (phase 10).
+- Client REST généré depuis l'OpenAPI du backend (`openapi-typescript` et `openapi-fetch`), sans Axios ; les erreurs RFC 9457 deviennent des `ApiError` affichées par champ ou en toast.
+- WebSocket `/ws` : authentification dans le premier message, abonnement par caméra ; l'écran Direct s'abonne aux caméras affichées, l'écran Alertes à toutes les caméras visibles pour recevoir `ALERT_UPDATED`.
 - Lecteur vidéo : WebRTC via WHEP (`RTCPeerConnection` natif, une trentaine de lignes, sans bibliothèque), repli en HLS si WebRTC est bloqué.
 - Éditeur de zones : canvas posé sur une capture de la caméra ; les coordonnées sont stockées **normalisées entre 0 et 1**, donc indépendantes de la résolution.
 - Authentification : OIDC Authorization Code avec PKCE auprès de Keycloak, jeton conservé en mémoire, renouvellement silencieux.
@@ -336,15 +338,15 @@ smart-vision/
 │   └── tests/
 ├── frontend/
 │   ├── package.json
+│   ├── tests/                      # Playwright : e2e/ (parcours), a11y/ (axe)
 │   └── src/
-│       ├── components/             # ui/ (shadcn), video/, zones/, charts/
-│       ├── pages/
-│       ├── layouts/
-│       ├── hooks/
-│       ├── services/               # client Axios, WebSocket, WHEP
-│       ├── stores/                 # Zustand
-│       ├── types/
-│       └── routes/
+│       ├── api/                    # client généré (openapi-fetch), erreurs RFC 9457
+│       ├── app/                    # coque, routes, garde de rôle, préférences
+│       ├── components/             # ui/ (shadcn, non modifié), états de page
+│       ├── features/               # un dossier par domaine : cameras, zones, live, live-state,
+│       │                           # dashboard, ai-settings, history, alerts, users, auth
+│       ├── lib/                    # utilitaires de saisie
+│       └── locales/                # fr/ et en/, un JSON par domaine
 ├── infrastructure/
 │   ├── docker/                     # Dockerfiles et variantes CPU / GPU
 │   ├── nginx/

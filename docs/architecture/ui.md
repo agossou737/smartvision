@@ -60,3 +60,18 @@ Chaque écran a ses quatre états (`data-states-a11y.md`) :
 - **Succès** : le contenu ; les actions confirment par un toast qui reprend le nom de l'action.
 
 Cas propres à la vidéo : flux pas encore reçu (« Le moteur IA n'a pas encore publié ce flux »), caméra désactivée, accès refusé, WebRTC bloqué (repli HLS annoncé).
+
+## 4. Composants
+
+Composants shadcn utilisés (dossier `src/components/ui/`, jamais modifiés) : `Alert`, `AlertDialog`, `Badge`, `Button`, `Checkbox`, `DropdownMenu`, `Field`, `Input`, `Label`, `Select`, `Separator`, `Sheet`, `Skeleton`, `Sonner` (toasts), `Switch`, `Table`, `Textarea`.
+
+Composants métier créés faute de composant shadcn ou de composition qui couvre le besoin :
+
+| Composant | Écran | Justification |
+| --- | --- | --- |
+| `PolygonCanvas` | ECR-005 | Aucun composant shadcn ne dessine ni n'édite un polygone sur une image ; SVG posé sur la capture, points déplaçables à la souris et au clavier, coordonnées normalisées. |
+| `VideoPlayer` | ECR-002 | Lecture WebRTC (WHEP) avec repli HLS (hls.js) et états du flux ; aucun équivalent shadcn. |
+| `SpacesMap` | ECR-001 | Plan des places par caméra et par zone avec leur état ; composition de listes et de jetons de couleur, pas de composant shadcn de carte. |
+| `EventFeed` | ECR-002 | Fil des changements d'état poussés par WebSocket, aux couleurs des boîtes de la vidéo ; liste ordonnée stylée, sans composant dédié. |
+| `CameraThumbnail`, `CameraStatus`, `CameraActions` | ECR-003 | Miniature authentifiée, badge d'état et menu d'actions composés de `Badge`, `DropdownMenu` et `AlertDialog`. |
+| `SessionState`, `AlertAction`, `CameraGrants` | ECR-007, ECR-008, ECR-009 | Compositions de `Badge`, `Button`, `Sheet` et `Checkbox` partagées par la liste et le détail. |

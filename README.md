@@ -2,7 +2,7 @@
 
 Plateforme on-premises de détection, classification (PARKED / DRIVING / STOPPED / UNKNOWN), suivi et comptage de véhicules à partir de flux vidéo, par Computer Vision.
 
-État : phases 1 à 7 validées ; **phase 8 (gestion des caméras) livrée** : MediaMTX, sources RTSP et fichier, autorisation des flux, worker caméra en direct. Voir [backend/README.md](backend/README.md) et [ai-engine/README.md](ai-engine/README.md).
+État : phases 1 à 8 validées ; **phase 9 (interface web) livrée** : tableau de bord, direct WebRTC, caméras, zones et places, configuration IA, historique, alertes, utilisateurs et journal d'audit. Voir [frontend/README.md](frontend/README.md), [backend/README.md](backend/README.md) et [ai-engine/README.md](ai-engine/README.md).
 
 ## Documentation de la phase 1
 
