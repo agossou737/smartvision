@@ -1,0 +1,37 @@
+# Development only (docker compose, network_mode: host): every listener stays on 127.0.0.1.
+logLevel: info
+
+# Every read and publish is decided by the backend (docs/02-architecture.md, section 2.7).
+authMethod: http
+authHTTPAddress: http://127.0.0.1:8001/internal/mediamtx/auth
+# Nothing is excluded: the control API runs commands and returns camera passwords, only the backend may call it.
+authHTTPExclude: []
+
+api: true
+apiAddress: 127.0.0.1:9997
+apiAllowOrigins: []
+metrics: false
+pprof: false
+playback: false
+
+rtsp: true
+# TCP only: the UDP defaults (8000, 8001) collide with the backend port in host networking.
+rtspTransports: [tcp]
+rtspAddress: 127.0.0.1:8554
+rtmp: false
+srt: false
+moq: false
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsAllowOrigins: ["http://localhost:5173"]
+
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcAllowOrigins: ["http://localhost:5173"]
+webrtcLocalUDPAddress: 127.0.0.1:8189
+
+# Camera sources (cam_N) come from the backend through the control API, never from this file (risk R10).
+# The engine publishes cam_N_ai; the auth hook decides who may publish or read it.
+paths:
+  "~^cam_[1-9][0-9]*_ai$": {}
