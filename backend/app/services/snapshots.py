@@ -2,23 +2,42 @@
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 SNAPSHOT_TTL = 10.0
+# A camera with no frame is not asked again for a few seconds: each ask starts an FFmpeg for up to GRAB_TIMEOUT.
+MISS_TTL = 5.0
 GRAB_TIMEOUT = 10.0
 
 
 class SnapshotCache:
-    def __init__(self, *, ttl: float = SNAPSHOT_TTL, clock: Callable[[], float] = time.monotonic) -> None:
-        self.ttl, self.clock = ttl, clock
-        self._frames: dict[int, tuple[float, bytes]] = {}
+    def __init__(self, *, ttl: float = SNAPSHOT_TTL, miss_ttl: float = MISS_TTL, clock: Callable[[], float] = time.monotonic) -> None:
+        self.ttl, self.miss_ttl, self.clock = ttl, miss_ttl, clock
+        self._frames: dict[int, tuple[float, bytes | None]] = {}
+        self._locks: dict[int, asyncio.Lock] = {}
+
+    def _fresh(self, camera_id: int) -> tuple[bool, bytes | None]:
+        entry = self._frames.get(camera_id)
+        if entry is None:
+            return False, None
+        stamp, frame = entry
+        return self.clock() - stamp < (self.ttl if frame is not None else self.miss_ttl), frame
 
     def get(self, camera_id: int) -> bytes | None:
-        entry = self._frames.get(camera_id)
-        return entry[1] if entry and self.clock() - entry[0] < self.ttl else None
+        fresh, frame = self._fresh(camera_id)
+        return frame if fresh else None
 
-    def put(self, camera_id: int, frame: bytes) -> None:
+    def put(self, camera_id: int, frame: bytes | None) -> None:
         self._frames[camera_id] = (self.clock(), frame)
+
+    async def fetch(self, camera_id: int, grab: Callable[[], Awaitable[bytes | None]]) -> bytes | None:
+        """The cached frame, or one grab shared by every request waiting on the same camera."""
+        async with self._locks.setdefault(camera_id, asyncio.Lock()):
+            fresh, frame = self._fresh(camera_id)
+            if not fresh:
+                frame = await grab()
+                self.put(camera_id, frame)
+            return frame
 
 
 async def grab_rtsp_frame(url: str) -> bytes | None:

@@ -1,3 +1,4 @@
+import asyncio
 import re
 
 import pytest
@@ -52,7 +53,10 @@ async def test_snapshots_are_cached_ten_seconds(app, client, login, camera, grab
     assert len(grabber.urls) == 2
 
 
-async def test_no_frame_is_503_and_not_cached(client, login, camera, grabber):
+async def test_no_frame_is_503_and_retried_after_a_short_pause(app, client, login, camera, grabber):
+    # An offline camera would otherwise start one FFmpeg per thumbnail request.
+    now = [1000.0]
+    app.state.snapshots = SnapshotCache(clock=lambda: now[0])
     grabber.frame = None
     admin = await login("SUPER_ADMIN")
     url = f"/api/v1/cameras/{camera}/snapshot"
@@ -60,8 +64,31 @@ async def test_no_frame_is_503_and_not_cached(client, login, camera, grabber):
     response = await client.get(url, headers=admin.headers)
     assert response.status_code == 503
     assert response.json()["detail"] == "no frame received yet"
+    assert (await client.get(url, headers=admin.headers)).status_code == 503
+    assert len(grabber.urls) == 1
+    now[0] += 6
     await client.get(url, headers=admin.headers)
     assert len(grabber.urls) == 2
+
+
+async def test_concurrent_requests_share_one_grab(app, client, login, camera):
+    release = asyncio.Event()
+    calls = []
+
+    async def slow_grab(url):
+        calls.append(url)
+        await release.wait()
+        return JPEG
+
+    app.state.grab_frame = slow_grab
+    admin = await login("SUPER_ADMIN")
+    url = f"/api/v1/cameras/{camera}/snapshot"
+    pending = [asyncio.create_task(client.get(url, headers=admin.headers)) for _ in range(3)]
+    await asyncio.sleep(0.05)
+    release.set()
+    responses = await asyncio.gather(*pending)
+    assert [r.status_code for r in responses] == [200, 200, 200]
+    assert len(calls) == 1
 
 
 async def test_a_disabled_camera_is_409(client, login, camera, grabber):

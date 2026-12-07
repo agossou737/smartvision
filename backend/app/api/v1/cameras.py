@@ -198,14 +198,13 @@ async def camera_snapshot(
     camera = await camera_for(camera_id, user, session)
     if not camera.is_enabled:
         raise Conflict("camera is disabled")
-    cache = request.app.state.snapshots
-    frame = cache.get(camera.id)
-    if frame is None:
-        settings = request.app.state.settings
+    settings = request.app.state.settings
+
+    async def grab() -> bytes | None:
         ticket = stream_tickets.issue(settings.stream_ticket_secret.get_secret_value().encode(), camera.id, "read")
-        url = f"rtsp://{ENGINE_USER}:{ticket}@{settings.mediamtx_rtsp_address}/{stream_name(camera.id)}"
-        frame = await request.app.state.grab_frame(url)
-        if frame is None:
-            raise ServiceUnavailable("no frame received yet")
-        cache.put(camera.id, frame)
+        return await request.app.state.grab_frame(f"rtsp://{ENGINE_USER}:{ticket}@{settings.mediamtx_rtsp_address}/{stream_name(camera.id)}")
+
+    frame = await request.app.state.snapshots.fetch(camera.id, grab)
+    if frame is None:
+        raise ServiceUnavailable("no frame received yet")
     return Response(frame, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=10"})
