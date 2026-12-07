@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECR-002 Direct, maquette</title>
+<link rel="stylesheet" href="../../../frontend/src/styles/theme.css">
+<link rel="stylesheet" href="../../../frontend/src/styles/states.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .live { display: grid; gap: 1rem; }
+  .player { display: grid; gap: 0.5rem; min-width: 0; }
+  .video {
+    position: relative; aspect-ratio: 16 / 9; background: var(--foreground);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .video img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .video .tag {
+    position: absolute; left: 0.5rem; bottom: 0.5rem; display: inline-flex; gap: 0.5rem; align-items: center;
+    background: var(--background); color: var(--foreground); border-radius: calc(var(--radius) * 0.6);
+    padding: 0.125rem 0.5rem; font-size: 0.8125rem;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.875rem; color: var(--muted-foreground); }
+  .legend span { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .seg { display: inline-flex; border: 1px solid var(--input); border-radius: calc(var(--radius) * 0.8); overflow: hidden; }
+  .seg .btn { border: 0; border-radius: 0; }
+  .seg .btn + .btn { border-left: 1px solid var(--input); }
+
+  .rail { display: grid; gap: 1rem; align-content: start; }
+  .counts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+  .counts div { padding: 0.5rem 1rem 0.75rem; border-left: 1px solid var(--border); }
+  .counts div:first-child { border-left: 0; }
+  .counts dt { font-size: 0.875rem; color: var(--muted-foreground); }
+  .counts dd { margin: 0; font-family: var(--font-mono); font-size: 1.5rem; line-height: 2rem; }
+
+  .feed { list-style: none; margin: 0; padding: 0; font-size: 0.875rem; }
+  .feed li {
+    display: grid; grid-template-columns: 4.75rem 1fr; gap: 0 0.5rem;
+    padding: 0.375rem 0; border-bottom: 1px solid var(--border);
+  }
+  .feed li:last-child { border-bottom: 0; }
+  .feed time { color: var(--muted-foreground); font-family: var(--font-mono); }
+  .feed .what { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
+  .feed .was { grid-column: 2; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.125rem; }
+
+  @media (min-width: 1024px) {
+    .live { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<div class="banner" role="note">Maquette, données fictives (image issue de la caméra simulée de développement)</div>
+<div class="shell">
+  <header class="topbar">
+    <span class="brand">Smart Vision</span>
+    <button class="btn btn-ghost" aria-label="Ouvrir le menu">Menu</button>
+  </header>
+  <nav class="sidebar" aria-label="Navigation principale">
+    <span class="brand">Smart Vision</span>
+    <a class="nav-item" href="ECR-001-tableau-de-bord.html">Tableau de bord</a>
+    <a class="nav-item" href="#" aria-current="page">Direct</a>
+    <a class="nav-item" href="#">Caméras</a>
+    <a class="nav-item" href="#">Historique</a>
+    <a class="nav-item" href="#">Alertes <span class="badge badge-destructive mono">3</span></a>
+    <div class="nav-sep"></div>
+    <a class="nav-item" href="#">Configuration IA</a>
+    <div class="nav-foot">
+      <div>Afi Dossou</div>
+      <div class="muted">Superviseur</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-head">
+      <div class="toolbar">
+        <label class="sr-only" for="cam">Caméra</label>
+        <select id="cam" class="select"><option>Parking visiteurs</option><option>Parking du personnel</option><option>Entrée principale</option></select>
+        <span class="badge"><span class="dot dot-online"></span>En ligne</span>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Disposition">
+          <button class="btn" aria-pressed="true">Une caméra</button>
+          <button class="btn" aria-pressed="false">Grille</button>
+        </div>
+        <button class="btn" aria-pressed="true">Annotations</button>
+        <button class="btn">Plein écran</button>
+      </div>
+    </div>
+
+    <div class="live">
+      <section class="player" aria-label="Vidéo de Parking visiteurs">
+        <h1 class="sr-only">Direct, Parking visiteurs</h1>
+        <div class="video">
+          <img src="assets/cam-parking-annote.jpg" alt="Flux annoté de Parking visiteurs : véhicules encadrés par état, places du rang sud surlignées">
+          <span class="tag"><span class="mono">10:43:41</span><span class="muted">WebRTC</span></span>
+        </div>
+        <div class="legend" aria-label="Légende des couleurs">
+          <span><i class="dot dot-parked"></i>Stationné</span>
+          <span><i class="dot dot-driving"></i>En circulation</span>
+          <span><i class="dot dot-stopped"></i>Arrêté</span>
+          <span><i class="dot dot-unknown"></i>Inconnu</span>
+        </div>
+      </section>
+
+      <aside class="rail">
+        <section class="card" aria-labelledby="spaces-title">
+          <div class="card-head"><h2 id="spaces-title">Places de la caméra</h2></div>
+          <dl class="counts">
+            <div><dt>Libres</dt><dd>9</dd></div>
+            <div><dt>Occupées</dt><dd>0</dd></div>
+            <div><dt>Indispo.</dt><dd>0</dd></div>
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="feed-title">
+          <div class="card-head"><h2 id="feed-title">Événements</h2><a class="small" href="#">Historique</a></div>
+          <div class="card-body">
+            <ol class="feed" aria-live="polite">
+              <li><time class="mono">10:43:41</time><span class="what"><span class="dot dot-driving"></span><span class="mono">#004</span> en circulation</span><span class="was">avant : arrêté</span></li>
+              <li><time class="mono">10:43:39</time><span class="what"><span class="dot dot-stopped"></span><span class="mono">#003</span> arrêté</span><span class="was">avant : en circulation</span></li>
+              <li><time class="mono">10:43:37</time><span class="what"><span class="dot dot-stopped"></span><span class="mono">#007</span> arrêté</span><span class="was">avant : en circulation</span></li>
+              <li><time class="mono">10:43:30</time><span class="what"><span class="dot dot-driving"></span><span class="mono">#008</span> en circulation</span><span class="was">avant : inconnu</span></li>
+              <li><time class="mono">10:43:22</time><span class="what"><span class="dot dot-driving"></span><span class="mono">#005</span> en circulation</span><span class="was">avant : inconnu</span></li>
+              <li><time class="mono">10:43:15</time><span class="what"><span class="dot dot-parked"></span><span class="mono">#002</span> stationné</span><span class="was">avant : arrêté</span></li>
+            </ol>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

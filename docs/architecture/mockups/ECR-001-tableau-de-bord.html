@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECR-001 Tableau de bord, maquette</title>
+<link rel="stylesheet" href="../../../frontend/src/styles/theme.css">
+<link rel="stylesheet" href="../../../frontend/src/styles/states.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .lead { display: grid; gap: 1.5rem; padding: 1.25rem; }
+  .lead-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem; }
+  .lead-figure .big { font-size: 3rem; line-height: 3.5rem; font-weight: 500; }
+  .lead-figure .of { font-size: 1.25rem; }
+  .zones { display: grid; gap: 1rem; }
+  .zone { display: grid; gap: 0.5rem; }
+  .zone-name { display: flex; justify-content: space-between; font-size: 0.875rem; }
+  .spaces { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+  .space {
+    width: 2.75rem; height: 2rem; display: grid; place-items: center;
+    font-family: var(--font-mono); font-size: 0.75rem; border-radius: calc(var(--radius) * 0.6);
+    border: 1px solid var(--space-free); background: color-mix(in oklab, var(--space-free) 35%, var(--card));
+    font-weight: 500;
+  }
+  .space.occupied { border-color: color-mix(in oklab, var(--space-occupied) 55%, var(--card)); background: var(--card); color: var(--muted-foreground); font-weight: 400; }
+  .space.unavailable {
+    border-style: dashed; border-color: var(--space-unavailable); background: var(--muted); color: var(--muted-foreground);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.875rem; color: var(--muted-foreground); }
+  .legend span { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .swatch { width: 1rem; height: 0.75rem; border-radius: 2px; border: 1px solid var(--space-free); background: color-mix(in oklab, var(--space-free) 35%, var(--card)); }
+  .swatch.occupied { border-color: color-mix(in oklab, var(--space-occupied) 55%, var(--card)); background: var(--card); }
+  .swatch.unavailable { border: 1px dashed var(--space-unavailable); background: var(--muted); }
+
+  .figures { display: grid; grid-template-columns: repeat(2, 1fr); margin: 0; }
+  .figures div { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+  .figures div:nth-child(-n+2) { border-top: 0; }
+  .figures dt { font-size: 0.875rem; color: var(--muted-foreground); display: flex; align-items: center; gap: 0.375rem; }
+  .figures dd { margin: 0; font-family: var(--font-mono); font-size: 1.5rem; line-height: 2rem; }
+  .figures dd a { color: inherit; text-decoration: none; }
+  .figures dd a:hover { text-decoration: underline; }
+
+  .columns { display: grid; gap: 1.5rem; }
+  .cams { list-style: none; margin: 0; padding: 0; }
+  .cams li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0; border-bottom: 1px solid var(--border); }
+  .cams li:last-child { border-bottom: 0; }
+  .cams .name { flex: 1; min-width: 0; }
+
+  @media (min-width: 768px) {
+    .figures { grid-template-columns: repeat(4, 1fr); }
+    .figures div { border-top: 0; border-left: 1px solid var(--border); }
+    .figures div:first-child { border-left: 0; }
+    .columns { grid-template-columns: 2fr 1fr; align-items: start; }
+  }
+  @media (max-width: 767px) {
+    .alerts thead { display: none; }
+    .alerts tr { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+    .alerts td { padding: 0; border: 0; }
+    .alerts td.when { grid-column: 1; }
+    .alerts td.state { grid-column: 2; grid-row: 1; }
+    .alerts td.open { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="banner" role="note">Maquette, données fictives</div>
+<div class="shell">
+  <header class="topbar">
+    <span class="brand">Smart Vision</span>
+    <button class="btn btn-ghost" aria-label="Ouvrir le menu">Menu</button>
+  </header>
+  <nav class="sidebar" aria-label="Navigation principale">
+    <span class="brand">Smart Vision</span>
+    <a class="nav-item" href="#" aria-current="page">Tableau de bord</a>
+    <a class="nav-item" href="ECR-002-direct.html">Direct</a>
+    <a class="nav-item" href="#">Caméras</a>
+    <a class="nav-item" href="#">Historique</a>
+    <a class="nav-item" href="#">Alertes <span class="badge badge-destructive mono">3</span></a>
+    <div class="nav-sep"></div>
+    <a class="nav-item" href="#">Configuration IA</a>
+    <div class="nav-foot">
+      <div>Afi Dossou</div>
+      <div class="muted">Superviseur</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-head">
+      <h1>Tableau de bord</h1>
+      <div class="toolbar">
+        <label class="sr-only" for="cam">Caméra</label>
+        <select id="cam" class="select"><option>Toutes les caméras</option><option>Parking visiteurs</option><option>Parking du personnel</option></select>
+        <label class="sr-only" for="period">Période</label>
+        <select id="period" class="select"><option>Aujourd'hui</option><option>7 derniers jours</option></select>
+      </div>
+    </div>
+
+    <section class="card lead" aria-labelledby="free-title">
+      <div class="lead-figure">
+        <h2 id="free-title" class="sr-only">Places libres</h2>
+        <span><span class="big mono">13</span> <span class="of">places libres sur <span class="mono">46</span></span></span>
+        <span class="muted">72 % occupées, mis à jour à <span class="mono">10:43:41</span></span>
+      </div>
+      <div class="zones">
+        <div class="zone">
+          <div class="zone-name"><span>Parking visiteurs, rang sud</span><span class="muted mono">3 / 9 libres</span></div>
+          <ul class="spaces" aria-label="Places du rang sud">
+            <li class="space occupied" title="S01 occupée">S01</li><li class="space occupied" title="S02 occupée">S02</li>
+            <li class="space unavailable" title="S03 indisponible">S03</li><li class="space unavailable" title="S04 indisponible">S04</li>
+            <li class="space" title="S05 libre">S05</li><li class="space occupied" title="S06 occupée">S06</li>
+            <li class="space occupied" title="S07 occupée">S07</li><li class="space" title="S08 libre">S08</li>
+            <li class="space" title="S09 libre">S09</li>
+          </ul>
+        </div>
+        <div class="zone">
+          <div class="zone-name"><span>Parking visiteurs, rang nord</span><span class="muted mono">4 / 14 libres</span></div>
+          <ul class="spaces" aria-label="Places du rang nord">
+            <li class="space occupied">N01</li><li class="space occupied">N02</li><li class="space">N03</li><li class="space occupied">N04</li>
+            <li class="space occupied">N05</li><li class="space occupied">N06</li><li class="space">N07</li><li class="space occupied">N08</li>
+            <li class="space occupied">N09</li><li class="space">N10</li><li class="space occupied">N11</li><li class="space occupied">N12</li>
+            <li class="space occupied">N13</li><li class="space">N14</li>
+          </ul>
+        </div>
+        <div class="zone">
+          <div class="zone-name"><span>Parking du personnel, rangs A et B</span><span class="muted mono">6 / 23 libres</span></div>
+          <ul class="spaces" aria-label="Places des rangs A et B">
+            <li class="space occupied">A01</li><li class="space occupied">A02</li><li class="space occupied">A03</li><li class="space">A04</li>
+            <li class="space occupied">A05</li><li class="space occupied">A06</li><li class="space occupied">A07</li><li class="space occupied">A08</li>
+            <li class="space">A09</li><li class="space occupied">A10</li><li class="space occupied">A11</li><li class="space occupied">A12</li>
+            <li class="space occupied">B01</li><li class="space">B02</li><li class="space occupied">B03</li><li class="space occupied">B04</li>
+            <li class="space occupied">B05</li><li class="space">B06</li><li class="space occupied">B07</li><li class="space occupied">B08</li>
+            <li class="space occupied">B09</li><li class="space">B10</li><li class="space unavailable">B11</li>
+          </ul>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="swatch"></i>Libre</span><span><i class="swatch occupied"></i>Occupée</span><span><i class="swatch unavailable"></i>Indisponible</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Véhicules">
+      <dl class="figures">
+        <div><dt><span class="dot dot-driving"></span>En circulation</dt><dd><a href="#">31</a></dd></div>
+        <div><dt><span class="dot dot-stopped"></span>Arrêtés</dt><dd><a href="#">4</a></dd></div>
+        <div><dt><span class="dot dot-parked"></span>Stationnés</dt><dd><a href="#">117</a></dd></div>
+        <div><dt>Entrées aujourd'hui</dt><dd><a href="#">212</a></dd></div>
+      </dl>
+    </section>
+
+    <div class="columns">
+      <section class="card" aria-labelledby="alerts-title">
+        <div class="card-head"><h2 id="alerts-title">Alertes à traiter</h2><a href="#" class="small">Toutes les alertes</a></div>
+        <div class="card-body">
+          <table class="alerts">
+            <thead><tr><th>Heure</th><th>Alerte</th><th>Caméra</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody>
+              <tr><td class="when mono">10:41</td><td>Stationnement en zone interdite, car <span class="mono">#011</span></td><td>Parking visiteurs</td><td class="state"><span class="badge badge-destructive">Nouvelle</span></td><td class="open"><a href="#">Ouvrir</a></td></tr>
+              <tr><td class="when mono">10:37</td><td>Arrêt prolongé dans l'allée, car <span class="mono">#007</span></td><td>Parking visiteurs</td><td class="state"><span class="badge badge-destructive">Nouvelle</span></td><td class="open"><a href="#">Ouvrir</a></td></tr>
+              <tr><td class="when mono">09:58</td><td>Caméra sans flux depuis 5 min</td><td>Entrée principale</td><td class="state"><span class="badge">Prise en charge</span></td><td class="open"><a href="#">Ouvrir</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="cams-title">
+        <div class="card-head"><h2 id="cams-title">Caméras</h2><span class="muted small mono">2 / 3 en ligne</span></div>
+        <div class="card-body">
+          <ul class="cams">
+            <li><span class="dot dot-online"></span><span class="name">Parking visiteurs</span><span class="small muted">En ligne</span></li>
+            <li><span class="dot dot-online"></span><span class="name">Parking du personnel</span><span class="small muted">En ligne</span></li>
+            <li><span class="dot dot-error"></span><span class="name">Entrée principale</span><span class="small muted">Erreur</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

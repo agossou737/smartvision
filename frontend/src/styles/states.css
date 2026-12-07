@@ -1,0 +1,14 @@
+/*
+ * Vehicle state colours (docs/01 F7), the same hues the AI engine draws on the annotated stream
+ * (ai-engine/smart_vision_ai/publishing/annotator.py), so a badge and its box match.
+ * They mark dots, borders and fills next to a text label, never text alone: the label carries the meaning.
+ */
+:root {
+  --state-parked: oklch(0.72 0.19 150);
+  --state-driving: oklch(0.61 0.22 293);
+  --state-stopped: oklch(0.70 0.19 48);
+  --state-unknown: oklch(0.71 0.02 262);
+  --space-free: var(--state-parked);
+  --space-occupied: var(--destructive);
+  --space-unavailable: var(--muted-foreground);
+}
