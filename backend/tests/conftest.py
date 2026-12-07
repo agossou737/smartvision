@@ -1,9 +1,11 @@
 import base64
+import json
 import os
 import time
 import uuid
 from pathlib import Path
 
+import httpx
 import jwt
 
 import pytest
@@ -18,6 +20,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from app.core.security import TokenVerifier
+from app.services.mediamtx import media_client
 from app.core.settings import Settings
 from app.main import create_app
 
@@ -55,6 +58,9 @@ async def db_engine():
 
 
 ISSUER = "http://keycloak.test/realms/smart-vision"
+PUBLISH_SECRET = "test-publish-secret-0123456789abcdef"
+API_SECRET = "test-api-secret-0123456789abcdefghij"
+TICKET_SECRET = "test-ticket-secret-0123456789abcdefgh"
 
 
 class FakeJwks:
@@ -99,14 +105,67 @@ def make_token(jwks):
 @pytest.fixture
 def settings():
     return Settings(
-        database_url=TEST_DATABASE_URL, keycloak_issuer=ISSUER, encryption_key=base64.b64encode(os.urandom(32)).decode()
+        database_url=TEST_DATABASE_URL, keycloak_issuer=ISSUER, encryption_key=base64.b64encode(os.urandom(32)).decode(),
+        mediamtx_publish_secret=PUBLISH_SECRET, mediamtx_api_secret=API_SECRET, stream_ticket_secret=TICKET_SECRET,
     )
 
 
+class FakeMediaMTX:
+    """Answers like the MediaMTX 1.22 control API (measured), and records every call."""
+
+    def __init__(self) -> None:
+        self.paths: dict[str, dict] = {}
+        self.ready: dict[str, bool] = {}
+        self.up = True
+        self.calls: list[tuple[str, str]] = []
+        self.authorizations: list[str] = []
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        if not self.up:
+            raise httpx.ConnectError("connection refused")
+        self.calls.append((request.method, request.url.path))
+        self.authorizations.append(request.headers.get("Authorization", ""))
+        kind, _, name = request.url.path.removeprefix("/v3/").rpartition("/")
+        if kind == "config/paths/add":
+            if name in self.paths:
+                return httpx.Response(400, json={"status": "error", "error": "path already exists"})
+            self.paths[name] = json.loads(request.content)
+        elif kind == "config/paths/replace":
+            if name not in self.paths:
+                return httpx.Response(404, json={"status": "error", "error": "path not found"})
+            self.paths[name] = json.loads(request.content)
+        elif kind == "config/paths/delete":
+            if self.paths.pop(name, None) is None:
+                return httpx.Response(404, json={"status": "error", "error": "path not found"})
+        elif kind == "paths/get":
+            if name not in self.paths:
+                return httpx.Response(404, json={"status": "error", "error": "path not found"})
+            ready = self.ready.get(name, False)
+            return httpx.Response(200, json={"name": name, "ready": ready, "tracks": ["H264"] if ready else []})
+        else:
+            return httpx.Response(404)
+        return httpx.Response(200)
+
+
 @pytest.fixture
-async def app(settings, jwks, db_engine):
+def mediamtx():
+    return FakeMediaMTX()
+
+
+@pytest.fixture
+def media_dir(tmp_path):
+    folder = tmp_path / "videos"
+    folder.mkdir()
+    (folder / "parking.mp4").write_bytes(b"not decoded by the tests")
+    return folder
+
+
+@pytest.fixture
+async def app(settings, jwks, db_engine, mediamtx, media_dir):
+    settings.media_dir = media_dir
     application = create_app(settings)
     application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
+    application.state.mediamtx = media_client(settings, api_url="http://mediamtx.test", transport=httpx.MockTransport(mediamtx.handler))
     yield application
     await application.state.engine.dispose()
 
@@ -155,7 +214,7 @@ def login(client, make_token, db_engine):
 def create_camera(client, login):
     async def create(code="CAM-1", **fields) -> int:
         admin = await login("SUPER_ADMIN")
-        body = {"code": code, "name": f"Camera {code}", "source_type": "FILE", "source_url": "/videos/parking.mp4"} | fields
+        body = {"code": code, "name": f"Camera {code}", "source_type": "FILE", "source_url": "parking.mp4"} | fields
         response = await client.post("/api/v1/cameras", json=body, headers=admin.headers)
         assert response.status_code == 201, response.text
         return response.json()["id"]
@@ -169,3 +228,16 @@ async def insert_alert(db_engine, camera_id: int, *, alert_type="RESTRICTED_ZONE
             "INSERT INTO alerts (camera_id, alert_type, severity, description) VALUES (:camera, :type, :severity, 'test')"
             " RETURNING id"
         ), {"camera": camera_id, "type": alert_type, "severity": severity})).scalar_one()
+
+
+@pytest.fixture
+def ws_client(settings, jwks, mediamtx, media_dir):
+    """A second app instance: TestClient runs it on its own event loop, apart from the async fixtures' engine."""
+    from starlette.testclient import TestClient
+
+    settings.media_dir = media_dir
+    application = create_app(settings)
+    application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
+    application.state.mediamtx = media_client(settings, api_url="http://mediamtx.test", transport=httpx.MockTransport(mediamtx.handler))
+    with TestClient(application) as client:
+        yield client

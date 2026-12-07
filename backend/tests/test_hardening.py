@@ -6,12 +6,11 @@ import time
 
 import httpx
 import pytest
-from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.core.security import TokenVerifier
 from app.main import create_app
-from tests.conftest import ISSUER, bearer, insert_alert
+from tests.conftest import ISSUER, bearer
 
 
 def cursor_of(values) -> str:
@@ -120,12 +119,6 @@ async def test_an_unexpected_error_is_a_problem_document(settings, db_engine):
     assert "hunter2" not in response.text
 
 
-@pytest.fixture
-def ws_client(settings, jwks):
-    application = create_app(settings)
-    application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
-    with TestClient(application) as client:
-        yield client
 
 
 async def test_the_ai_engine_cannot_watch_the_websocket(ws_client, make_token):

@@ -1,19 +1,7 @@
 import pytest
-from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from app.core.security import TokenVerifier
-from app.main import create_app
-from tests.conftest import ISSUER, insert_alert
-
-
-@pytest.fixture
-def ws_client(settings, jwks):
-    # A second app instance: TestClient runs it on its own event loop, apart from the async fixtures' engine.
-    application = create_app(settings)
-    application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
-    with TestClient(application) as client:
-        yield client
+from tests.conftest import insert_alert
 
 
 def token_of(actor) -> str:

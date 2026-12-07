@@ -130,6 +130,6 @@ async def test_delete_disables_and_permanent_delete_needs_a_super_admin(client, 
 async def test_a_duplicate_code_is_a_conflict(client, login, create_camera):
     await create_camera("CAM-1")
     super_admin = await login("SUPER_ADMIN")
-    body = {"code": "CAM-1", "name": "Again", "source_type": "FILE", "source_url": "/videos/a.mp4"}
+    body = {"code": "CAM-1", "name": "Again", "source_type": "FILE", "source_url": "parking.mp4"}
 
     assert (await client.post("/api/v1/cameras", json=body, headers=super_admin.headers)).status_code == 409

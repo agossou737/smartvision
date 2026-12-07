@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
+import re
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -62,8 +63,16 @@ class CameraRead(BaseModel):
     updated_at: datetime
 
 
+# A file name under the media folder: no absolute path, no "..", no space (MediaMTX splits its command on spaces).
+FILE_SOURCE = re.compile(r"^(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\.mp4$")
+
+
 def check_source(source_type: str, source_url: str) -> None:
-    if source_type != "RTSP":
+    if source_type == "WEBCAM":
+        raise ValueError("webcam sources are not supported yet")
+    if source_type == "FILE":
+        if not FILE_SOURCE.match(source_url):
+            raise ValueError("a FILE source is a .mp4 path relative to the media folder")
         return
     parts = urlsplit(source_url)
     if parts.scheme not in ("rtsp", "rtsps") or not parts.hostname:

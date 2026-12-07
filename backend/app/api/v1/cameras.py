@@ -1,6 +1,9 @@
 import ipaddress
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,15 +11,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser, accessible_camera_ids, camera_for, current_user, require_roles
 from app.core.crypto import encrypt_secret
 from app.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, Page, paginate
-from app.core.problems import Conflict, Forbidden, Unprocessable
+from app.core.problems import Conflict, Forbidden, ServiceUnavailable, Unprocessable
 from app.db import get_session
 from app.schemas.common import Id
 from app.models import Camera, UserCameraAccess
 from app.schemas.cameras import CameraCreate, CameraRead, CameraUpdate, check_source, host_of
 from app.services.audit import record
+from app.services import stream_tickets
+from app.services.mediamtx import MediaServerError, stream_name, sync_camera
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 CAMERA_WRITERS = ("SUPER_ADMIN", "ADMIN")
+
+
+def check_file_exists(request: Request, source_type: str, source_url: str) -> None:
+    if source_type != "FILE":
+        return
+    media_dir = request.app.state.settings.media_dir.resolve()
+    path = (media_dir / source_url).resolve()
+    if not path.is_relative_to(media_dir) or not path.is_file():
+        raise Unprocessable(f"video {source_url} not found in the media folder")
 
 
 def client_ip(request: Request) -> str | None:
@@ -50,6 +64,7 @@ async def create_camera(
     user: CurrentUser = Depends(require_roles(*CAMERA_WRITERS)),
     session: AsyncSession = Depends(get_session),
 ):
+    check_file_exists(request, body.source_type, body.source_url)
     fields = body.model_dump(exclude={"source_url"})
     camera = Camera(
         **fields,
@@ -65,7 +80,7 @@ async def create_camera(
         session.add(UserCameraAccess(user_id=user.user.id, camera_id=camera.id))
     record(session, actor=user, action="CAMERA_CREATED", target_type="camera", target_id=camera.id, ip=client_ip(request))
     await session.commit()
-    await session.refresh(camera)
+    await sync_camera(session, camera, request.app)
     return camera
 
 
@@ -94,6 +109,7 @@ async def update_camera(
             check_source(source_type, changes["source_url"])
         except ValueError as error:
             raise Unprocessable(str(error)) from error
+        check_file_exists(request, source_type, changes["source_url"])
         source_url = changes.pop("source_url")
         camera.host = host_of(source_type, source_url)
         camera.source_url_encrypted = encrypt_secret(source_url, request.app.state.settings.encryption_key_bytes)
@@ -104,7 +120,7 @@ async def update_camera(
         details={"fields": sorted(body.model_fields_set)},
     )
     await session.commit()
-    await session.refresh(camera)
+    await sync_camera(session, camera, request.app)
     return camera
 
 
@@ -126,4 +142,49 @@ async def delete_camera(
     action = "CAMERA_DELETED" if permanent else "CAMERA_DISABLED"
     record(session, actor=user, action=action, target_type="camera", target_id=camera_id, ip=client_ip(request))
     await session.commit()
+    if permanent:
+        try:
+            await request.app.state.mediamtx.delete_path(stream_name(camera_id))
+        except MediaServerError:
+            pass  # the path is dropped at the next start: reconcile only recreates paths of existing cameras
+    else:
+        await sync_camera(session, camera, request.app)
     return Response(status_code=204)
+
+
+@router.post("/{camera_id}/test")
+async def test_camera(
+    camera_id: Id, request: Request, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> dict:
+    """What MediaMTX actually receives from the source, for the camera form's connection test."""
+    camera = await camera_for(camera_id, user, session)
+    if not user.has_role(*CAMERA_WRITERS):
+        raise Forbidden("insufficient role")
+    try:
+        state = await request.app.state.mediamtx.path_state(stream_name(camera.id))
+    except MediaServerError as error:
+        raise ServiceUnavailable("media server unreachable") from error
+    if state is None:
+        return {"ready": False, "tracks": [], "detail": "camera is disabled" if not camera.is_enabled else "stream not configured"}
+    ready = bool(state.get("ready"))
+    return {"ready": ready, "tracks": list(state.get("tracks") or []), "detail": None if ready else "no stream received yet"}
+
+
+class TicketRequest(BaseModel):
+    action: Literal["read", "publish"]
+
+
+@router.post("/{camera_id}/stream-ticket")
+async def stream_ticket(
+    camera_id: Id,
+    body: TicketRequest,
+    request: Request,
+    user: CurrentUser = Depends(require_roles("AI_ENGINE")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """RTSP credentials for the engine: it reads cam_N and publishes cam_N_ai with them."""
+    camera = await camera_for(camera_id, user, session)
+    if not camera.is_enabled:
+        raise Conflict("camera is disabled")
+    key = request.app.state.settings.stream_ticket_secret.get_secret_value().encode()
+    return {"ticket": stream_tickets.issue(key, camera.id, body.action), "expires_in": stream_tickets.LIFETIME}
