@@ -1,0 +1,173 @@
+{
+  "realm": "smart-vision",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "SUPER_ADMIN"
+      },
+      {
+        "name": "ADMIN"
+      },
+      {
+        "name": "SUPERVISOR"
+      },
+      {
+        "name": "OPERATOR"
+      },
+      {
+        "name": "AI_ENGINE"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "smart-vision-frontend",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "smart-vision-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "smart-vision-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "smart-vision-ai-engine",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "secret": "dev-ai-engine-secret",
+      "protocolMappers": [
+        {
+          "name": "smart-vision-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "smart-vision-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "smart-vision-dev-cli",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "smart-vision-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "smart-vision-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "super-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Super admin",
+      "lastName": "Dev",
+      "email": "super-admin@smart-vision.test",
+      "realmRoles": [
+        "SUPER_ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-super-admin",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Dev",
+      "email": "admin@smart-vision.test",
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-admin",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "supervisor",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Supervisor",
+      "lastName": "Dev",
+      "email": "supervisor@smart-vision.test",
+      "realmRoles": [
+        "SUPERVISOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-supervisor",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "operator",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Operator",
+      "lastName": "Dev",
+      "email": "operator@smart-vision.test",
+      "realmRoles": [
+        "OPERATOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-operator",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "service-account-smart-vision-ai-engine",
+      "enabled": true,
+      "serviceAccountClientId": "smart-vision-ai-engine",
+      "realmRoles": [
+        "AI_ENGINE"
+      ]
+    }
+  ]
+}
