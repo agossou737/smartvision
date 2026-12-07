@@ -1,0 +1,49 @@
+{
+  "title": "Direct",
+  "heading": "Direct, {{name}}",
+  "camera": "Caméra",
+  "layout": "Disposition",
+  "single": "Une caméra",
+  "grid": "Grille",
+  "fullscreen": "Plein écran",
+  "fullscreen_of": "Plein écran pour {{name}}",
+  "video_of": "Vidéo de {{name}}",
+  "legend": "Légende des couleurs",
+  "no_camera": "Aucune caméra à afficher.",
+  "to_cameras": "Voir les caméras",
+  "states": {
+    "PARKED": "stationné",
+    "DRIVING": "en circulation",
+    "STOPPED": "arrêté",
+    "UNKNOWN": "inconnu"
+  },
+  "states_title": {
+    "PARKED": "Stationné",
+    "DRIVING": "En circulation",
+    "STOPPED": "Arrêté",
+    "UNKNOWN": "Inconnu"
+  },
+  "spaces": {
+    "title": "Places de la caméra",
+    "none": "Aucune place définie sur cette caméra.",
+    "FREE": "Libres",
+    "OCCUPIED": "Occupées",
+    "UNAVAILABLE": "Indisponibles"
+  },
+  "feed": {
+    "title": "Événements",
+    "history": "Historique",
+    "empty": "Aucun changement d'état reçu pour cette caméra.",
+    "before": "avant : {{state}}"
+  },
+  "player": {
+    "label": "Flux annoté de {{name}}",
+    "connecting": "Connexion au flux…",
+    "waiting": "Le moteur IA n'a pas encore publié ce flux.",
+    "forbidden": "Vous n'avez pas accès au flux de cette caméra.",
+    "failed": "Le flux n'a pas pu être lu.",
+    "disabled": "Cette caméra est désactivée.",
+    "webrtc": "WebRTC",
+    "hls": "Lecture en HLS, quelques secondes de retard (WebRTC bloqué)"
+  }
+}

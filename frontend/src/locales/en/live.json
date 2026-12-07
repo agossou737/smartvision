@@ -1,0 +1,49 @@
+{
+  "title": "[en] Direct",
+  "heading": "[en] Direct, {{name}}",
+  "camera": "[en] Caméra",
+  "layout": "[en] Disposition",
+  "single": "[en] Une caméra",
+  "grid": "[en] Grille",
+  "fullscreen": "[en] Plein écran",
+  "fullscreen_of": "[en] Plein écran pour {{name}}",
+  "video_of": "[en] Vidéo de {{name}}",
+  "legend": "[en] Légende des couleurs",
+  "no_camera": "[en] Aucune caméra à afficher.",
+  "to_cameras": "[en] Voir les caméras",
+  "states": {
+    "PARKED": "[en] stationné",
+    "DRIVING": "[en] en circulation",
+    "STOPPED": "[en] arrêté",
+    "UNKNOWN": "[en] inconnu"
+  },
+  "states_title": {
+    "PARKED": "[en] Stationné",
+    "DRIVING": "[en] En circulation",
+    "STOPPED": "[en] Arrêté",
+    "UNKNOWN": "[en] Inconnu"
+  },
+  "spaces": {
+    "title": "[en] Places de la caméra",
+    "none": "[en] Aucune place définie sur cette caméra.",
+    "FREE": "[en] Libres",
+    "OCCUPIED": "[en] Occupées",
+    "UNAVAILABLE": "[en] Indisponibles"
+  },
+  "feed": {
+    "title": "[en] Événements",
+    "history": "[en] Historique",
+    "empty": "[en] Aucun changement d'état reçu pour cette caméra.",
+    "before": "[en] avant : {{state}}"
+  },
+  "player": {
+    "label": "[en] Flux annoté de {{name}}",
+    "connecting": "[en] Connexion au flux…",
+    "waiting": "[en] Le moteur IA n'a pas encore publié ce flux.",
+    "forbidden": "[en] Vous n'avez pas accès au flux de cette caméra.",
+    "failed": "[en] Le flux n'a pas pu être lu.",
+    "disabled": "[en] Cette caméra est désactivée.",
+    "webrtc": "[en] WebRTC",
+    "hls": "[en] Lecture en HLS, quelques secondes de retard (WebRTC bloqué)"
+  }
+}

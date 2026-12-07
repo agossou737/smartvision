@@ -11,6 +11,8 @@ function Shell() {
 
 // Each feature task adds its lazy screens here, each with its own error boundary.
 export const screens: RouteObject[] = [
+  { path: "live", errorElement: <RouteError />, lazy: () => import("@/features/live/LivePage").then((m) => ({ Component: m.LivePage })) },
+  { path: "live/:cameraId", errorElement: <RouteError />, lazy: () => import("@/features/live/LivePage").then((m) => ({ Component: m.LivePage })) },
   { path: "cameras", errorElement: <RouteError />, lazy: () => import("@/features/cameras/CamerasPage").then((m) => ({ Component: m.CamerasPage })) },
   {
     element: <RequireRole />,

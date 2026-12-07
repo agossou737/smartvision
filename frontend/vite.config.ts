@@ -14,7 +14,17 @@ export default defineConfig({
       "/api": "http://127.0.0.1:8001",
       "/ws": { target: "ws://127.0.0.1:8001", ws: true },
       "/stream": { target: "http://127.0.0.1:8889", rewrite: (url) => url.replace(/^\/stream/, "") },
-      "/hls": { target: "http://127.0.0.1:8888", rewrite: (url) => url.replace(/^\/hls/, "") },
+      "/hls": {
+        target: "http://127.0.0.1:8888",
+        rewrite: (url) => url.replace(/^\/hls/, ""),
+        // MediaMTX first redirects to "/<path>/index.m3u8?cookieCheck=1"; keep the redirect under /hls.
+        configure: (proxy) => {
+          proxy.on("proxyRes", (response) => {
+            const location = response.headers.location;
+            if (location?.startsWith("/")) response.headers.location = `/hls${location}`;
+          });
+        },
+      },
     },
   },
 });
