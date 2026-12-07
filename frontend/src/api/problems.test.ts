@@ -1,12 +1,19 @@
 import { expect, test } from "vitest";
 import { toApiError } from "./problems";
 
-test("a 422 problem maps its field errors", () => {
-  const body = { title: "Unprocessable Content", status: 422, errors: [{ field: "source_url", rule: "pattern", message: "bad url" }] };
+// The backend joins FastAPI's loc: "body.source_url", or "body" for a model validator.
+test("a 422 problem maps its field errors without the body prefix", () => {
+  const body = { title: "Unprocessable Content", status: 422, errors: [{ field: "body.source_url", rule: "pattern", message: "bad url" }, { field: "body", rule: "value_error", message: "bad source" }] };
   const error = toApiError(new Response(null, { status: 422 }), body);
   expect(error.status).toBe(422);
-  expect(error.title).toBe("Unprocessable Content");
-  expect(error.fieldErrors.source_url).toBe("bad url");
+  expect(error.fieldErrors).toEqual({ source_url: "bad url", body: "bad source" });
+});
+
+test("a problem gets a French title from its status and keeps the server detail", () => {
+  const error = toApiError(new Response(null, { status: 409 }), { title: "Conflict", status: 409, detail: "camera code cam-1 already exists" });
+  expect(error.title).toBe("Conflit avec l'état actuel");
+  expect(error.detail).toBe("camera code cam-1 already exists");
+  expect(toApiError(new Response(null, { status: 404 }), { title: "Not Found", status: 404 }).title).toBe("Introuvable ou inaccessible");
 });
 
 test("a 503 problem keeps its detail", () => {
@@ -19,4 +26,12 @@ test("a non JSON 502 gets the translated unavailable title", () => {
   expect(error.status).toBe(502);
   expect(error.title).toBe("Service indisponible");
   expect(error.fieldErrors).toEqual({});
+});
+
+test("queries retry server failures but not refusals", async () => {
+  const { retryUnlessRefused, ApiError } = await import("./problems");
+  expect(retryUnlessRefused(0, new ApiError({ status: 404, title: "x" }))).toBe(false);
+  expect(retryUnlessRefused(0, new ApiError({ status: 403, title: "x" }))).toBe(false);
+  expect(retryUnlessRefused(0, new ApiError({ status: 503, title: "x" }))).toBe(true);
+  expect(retryUnlessRefused(3, new ApiError({ status: 0, title: "x" }))).toBe(false);
 });

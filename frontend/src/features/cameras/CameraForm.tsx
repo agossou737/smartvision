@@ -4,6 +4,7 @@ import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { toastProblem } from "@/components/toastProblem";
 import { ApiError } from "@/api/problems";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -75,12 +76,13 @@ function CameraFormBody({ camera }: { camera?: Camera }) {
       navigate("/cameras");
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      const rejected = FIELDS.filter((field) => error.fieldErrors[field]);
+      // The source check is a model validator: its error comes back on "body".
+      const rejected = FIELDS.filter((field) => error.fieldErrors[field] || (field === "source_url" && error.fieldErrors.body));
       // Server messages are English; the field gets a translated message, the detail stays in the toast.
       // cameras.server.code, .name, .source_url, errors.server_field
       for (const field of rejected) form.setError(field, { type: "server", message: t(`cameras.server.${field}`, { defaultValue: t("errors.server_field") }) });
       if (rejected.length) setSummary(rejected);
-      else toast.error(error.title);
+      else toastProblem(error);
     }
   };
 

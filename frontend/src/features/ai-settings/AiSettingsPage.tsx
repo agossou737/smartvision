@@ -4,6 +4,7 @@ import { Controller, useForm, type FieldErrors, type Resolver } from "react-hook
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import { toastProblem } from "@/components/toastProblem";
 import { ApiError } from "@/api/problems";
 import { isSuperAdmin, canWrite } from "@/app/navigation";
 import { QueryError } from "@/components/QueryError";
@@ -101,7 +102,7 @@ function AiForm({ cameraId, initial, editable }: { cameraId?: number; initial: A
       const rejected = Object.keys(error.fieldErrors).map((path) => path.split(".").pop()!).filter((name) => FIELD_NAMES.includes(name));
       for (const name of rejected) form.setError(name, { type: "server", message: "errors.server_field" });
       if (rejected.length) setSummary(rejected);
-      else toast.error(error.title);
+      else toastProblem(error);
     }
   };
 

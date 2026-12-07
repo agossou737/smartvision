@@ -19,9 +19,9 @@ async function fillNew(sourceUrl: string) {
   await userEvent.type(screen.getByLabelText("Adresse du flux"), sourceUrl);
 }
 
-test("a 422 on source_url lands under that field", async () => {
+test("a 422 on the source check (field body) lands under the source field", async () => {
   server.use(http.post("*/api/v1/cameras", () => HttpResponse.json(
-    { title: "Unprocessable Content", status: 422, errors: [{ field: "source_url", rule: "value_error", message: "invalid port in the RTSP URL" }] },
+    { title: "Unprocessable Content", status: 422, errors: [{ field: "body", rule: "value_error", message: "Value error, invalid port in the RTSP URL" }] },
     { status: 422 },
   )));
   renderRoutes(routes, { path: "/cameras/new", roles: ["ADMIN"] });
@@ -78,4 +78,13 @@ test("a connection test without stream says so in words", async () => {
   renderRoutes(routes, { path: "/cameras/3", roles: ["ADMIN"] });
   await userEvent.click(await screen.findByRole("button", { name: "Tester la connexion" }));
   expect(await screen.findByText("Aucun flux reçu pour l'instant.")).toBeInTheDocument();
+});
+
+test("a conflict shows the server detail", async () => {
+  server.use(http.post("*/api/v1/cameras", () => HttpResponse.json({ title: "Conflict", status: 409, detail: "camera code cam-1 already exists" }, { status: 409 })));
+  renderRoutes(routes, { path: "/cameras/new", roles: ["ADMIN"] });
+  await fillNew("rtsp://10.0.0.5:554/live");
+  await userEvent.click(screen.getByRole("button", { name: "Créer la caméra" }));
+  expect(await screen.findByText("camera code cam-1 already exists")).toBeInTheDocument();
+  expect(screen.getByText("Conflit avec l'état actuel")).toBeInTheDocument();
 });

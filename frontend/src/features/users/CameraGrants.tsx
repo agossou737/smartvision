@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError } from "@/api/problems";
+import { toastProblem } from "@/components/toastProblem";
 import { QueryError } from "@/components/QueryError";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,7 +35,7 @@ export function CameraGrants({ user }: { user: User }) {
         toast.success(t("users.grants.saved", { name: user.display_name }));
         setOpen(false);
       },
-      onError: (error) => toast.error(error instanceof ApiError ? error.detail ?? error.title : t("errors.unexpected")),
+      onError: toastProblem,
     });
 
   return (

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { ApiError } from "@/api/problems";
+import { toastProblem } from "@/components/toastProblem";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,7 +12,7 @@ import { useSession } from "@/features/auth/useSession";
 import { connectionTestText } from "./CameraStatus";
 import { useCameraMutations, type Camera } from "./queries";
 
-const failure = (error: unknown) => toast.error(error instanceof ApiError ? error.title : String(error));
+const failure = toastProblem;
 
 export function CameraActions({ camera }: { camera: Camera }) {
   const { t } = useTranslation();

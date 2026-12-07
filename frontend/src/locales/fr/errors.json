@@ -12,5 +12,14 @@
   "server_field": "Valeur refusée par le serveur.",
   "summary_title": "Corrigez les champs suivants",
   "forbidden_title": "Accès réservé",
-  "forbidden_body": "Cet écran est réservé aux administrateurs."
+  "forbidden_body": "Cet écran est réservé aux administrateurs.",
+  "status": {
+    "400": "Requête refusée",
+    "401": "Session expirée",
+    "403": "Accès refusé",
+    "404": "Introuvable ou inaccessible",
+    "409": "Conflit avec l'état actuel",
+    "422": "Données refusées",
+    "503": "Service indisponible"
+  }
 }
