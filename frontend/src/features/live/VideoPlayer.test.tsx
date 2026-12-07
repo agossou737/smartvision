@@ -46,3 +46,20 @@ test("a WebRTC failure falls back to HLS and says so", async () => {
   expect(await screen.findByText(/Lecture en HLS/)).toBeInTheDocument();
   expect(vi.mocked(startHls).mock.calls[0][0]).toBe("/hls/cam_3_ai/index.m3u8");
 });
+
+test("a stream that ends after playing says so and reconnects", async () => {
+  vi.useFakeTimers();
+  let ended: () => void = () => {};
+  vi.mocked(startWhep).mockImplementationOnce(async (_url, _token, _video, onEnded) => {
+    ended = onEnded!;
+    return { close() {} };
+  }).mockResolvedValueOnce({ close() {} });
+  renderPlayer();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.queryByText("Le moteur IA n'a pas encore publié ce flux.")).not.toBeInTheDocument();
+  act(() => ended());
+  expect(screen.getByText("Le moteur IA n'a pas encore publié ce flux.")).toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(startWhep).toHaveBeenCalledTimes(2);
+  vi.useRealTimers();
+});

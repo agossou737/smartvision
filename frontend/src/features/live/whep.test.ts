@@ -60,3 +60,16 @@ test("a server error is a WebRTC failure, not an unavailable stream", async () =
   const failure = await startWhep("/stream/cam_3_ai/whep", "tok", video()).catch((error: unknown) => error);
   expect(failure).not.toBeInstanceOf(StreamUnavailable);
 });
+
+test("a connection that fails after it was up is reported once", async () => {
+  server.use(http.post("*/stream/cam_3_ai/whep", () => new HttpResponse("v=0 answer", { status: 201 })));
+  const onEnded = vi.fn();
+  const session = await startWhep("/stream/cam_3_ai/whep", "tok", video(), onEnded);
+  FakePeer.last.connectionState = "failed";
+  FakePeer.last.dispatchEvent(new Event("connectionstatechange"));
+  expect(onEnded).toHaveBeenCalledTimes(1);
+  session.close();
+  FakePeer.last.connectionState = "closed";
+  FakePeer.last.dispatchEvent(new Event("connectionstatechange"));
+  expect(onEnded).toHaveBeenCalledTimes(1);
+});

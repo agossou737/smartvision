@@ -40,7 +40,8 @@ function connected(peer: RTCPeerConnection): Promise<void> {
 }
 
 // WHEP (RFC 9725) against MediaMTX: one recvonly video transceiver, the offer sent once ICE gathering is done.
-export async function startWhep(url: string, token: string, video: HTMLVideoElement): Promise<{ close(): void }> {
+// onEnded fires once if the connection fails or closes after it was up (publisher gone, network cut).
+export async function startWhep(url: string, token: string, video: HTMLVideoElement, onEnded?: () => void): Promise<{ close(): void }> {
   const peer = new RTCPeerConnection();
   try {
     peer.addTransceiver("video", { direction: "recvonly" });
@@ -63,5 +64,17 @@ export async function startWhep(url: string, token: string, video: HTMLVideoElem
     peer.close();
     throw error;
   }
-  return { close: () => peer.close() };
+  let open = true;
+  peer.addEventListener("connectionstatechange", () => {
+    if (open && (peer.connectionState === "failed" || peer.connectionState === "closed")) {
+      open = false;
+      onEnded?.();
+    }
+  });
+  return {
+    close: () => {
+      open = false;
+      peer.close();
+    },
+  };
 }

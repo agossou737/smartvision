@@ -36,6 +36,15 @@ export function VideoPlayer({ cameraId, cameraName, enabled = true }: { cameraId
       }
       return true;
     };
+    // A stream that stops after playing (worker restarted, publisher gone) goes back to waiting and retries.
+    const ended = () => {
+      if (cancelled) return;
+      session?.close();
+      session = undefined;
+      clearInterval(refresh);
+      setState("waiting-stream");
+      retry = setTimeout(() => setAttempt((count) => count + 1), RETRY_MS);
+    };
     const playing = (opened: { close(): void }, kind: "webrtc" | "hls") => {
       if (cancelled) return opened.close();
       session = opened;
@@ -54,14 +63,14 @@ export function VideoPlayer({ cameraId, cameraName, enabled = true }: { cameraId
       }
       if (cancelled) return;
       try {
-        playing(await startWhep(`/stream/cam_${cameraId}_ai/whep`, current, video), "webrtc");
+        playing(await startWhep(`/stream/cam_${cameraId}_ai/whep`, current, video, ended), "webrtc");
       } catch (error) {
         if (cancelled || unavailable(error)) return;
         // WebRTC blocked (UDP filtered, no ICE path): HLS over the same origin, a few seconds behind.
         let latest = current;
         refresh = setInterval(() => void token().then((fresh) => (latest = fresh), () => {}), HLS_TOKEN_REFRESH_MS);
         try {
-          playing(await startHls(`/hls/cam_${cameraId}_ai/index.m3u8`, () => latest, video), "hls");
+          playing(await startHls(`/hls/cam_${cameraId}_ai/index.m3u8`, () => latest, video, ended), "hls");
         } catch (hlsError) {
           clearInterval(refresh);
           if (!cancelled && !unavailable(hlsError)) setState("failed");

@@ -1,5 +1,4 @@
 import { Maximize } from "lucide-react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -8,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryError } from "@/components/QueryError";
 import { CameraStatus } from "@/features/cameras/CameraStatus";
 import { useCameras, type Camera } from "@/features/cameras/queries";
-import { useLiveStore } from "@/features/live-state/useLiveStore";
 import { useSpaces } from "@/features/zones/queries";
 import { cn } from "@/lib/utils";
 import { EventFeed } from "./EventFeed";
@@ -29,16 +27,21 @@ export function LivePage() {
   const grid = params.get("layout") === "grid";
   const cameras = useCameras();
   const items = cameras.data?.items ?? [];
-  const selected = items.find((camera) => String(camera.id) === param) ?? items[0];
+  const requested = items.find((camera) => String(camera.id) === param);
+  // A camera id the list does not hold is gone or no longer granted: say so instead of playing another one.
+  const selected = param && !grid ? requested : requested ?? items[0];
   const shown = grid ? items.slice(0, GRID_SIZE) : selected ? [selected] : [];
-  const shownIds = shown.map((camera) => camera.id).join(",");
-
-  useEffect(() => {
-    useLiveStore.getState().watchCameras(shownIds ? shownIds.split(",").map(Number) : []);
-  }, [shownIds]);
 
   if (cameras.isPending) return <Skeleton className="aspect-video w-full" role="status" aria-label={t("common.loading")} />;
   if (cameras.isError) return <QueryError error={cameras.error} onRetry={() => void cameras.refetch()} />;
+  if (param && !grid && !requested) {
+    return (
+      <div className="flex flex-col gap-3">
+        <h1 className="font-heading text-2xl font-semibold">{t("live.inaccessible_title")}</h1>
+        <p>{t("live.inaccessible_body")} <Link to="/live" className="underline">{t("live.to_live")}</Link></p>
+      </div>
+    );
+  }
   if (!selected) {
     return (
       <div className="flex flex-col gap-3">

@@ -45,5 +45,8 @@
     "disabled": "Cette caméra est désactivée.",
     "webrtc": "WebRTC",
     "hls": "Lecture en HLS, quelques secondes de retard (WebRTC bloqué)"
-  }
+  },
+  "inaccessible_title": "Caméra inaccessible",
+  "inaccessible_body": "Cette caméra n'existe plus ou ne vous est plus attribuée.",
+  "to_live": "Revenir au direct"
 }
