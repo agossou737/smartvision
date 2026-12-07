@@ -7,6 +7,10 @@
 @import "./styles/theme.css";
 @import "./styles/states.css";
 
+@theme {
+    --spacing-sidebar: 15rem;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

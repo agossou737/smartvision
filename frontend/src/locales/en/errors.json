@@ -1,1 +1,10 @@
-{}
+{
+  "unavailable": "[en] Service indisponible",
+  "unexpected": "[en] Erreur inattendue",
+  "network": "[en] Le serveur est injoignable. Vérifiez votre connexion.",
+  "session_expired": "[en] Votre session a expiré. Reconnectez-vous.",
+  "page_title": "[en] Cette page n'a pas pu s'afficher",
+  "page_body": "[en] Une erreur est survenue. Rechargez la page.",
+  "not_found_title": "[en] Page introuvable",
+  "not_found_body": "[en] Cette adresse ne correspond à aucune page."
+}

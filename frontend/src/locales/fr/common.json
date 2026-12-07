@@ -1,1 +1,36 @@
-{ "app": { "name": "Smart Vision" } }
+{
+  "app": {
+    "name": "Smart Vision"
+  },
+  "retry": "Réessayer",
+  "nav": {
+    "label": "Navigation principale",
+    "open_menu": "Ouvrir le menu",
+    "dashboard": "Tableau de bord",
+    "live": "Direct",
+    "cameras": "Caméras",
+    "history": "Historique",
+    "alerts": "Alertes",
+    "ai_settings": "Configuration IA",
+    "users": "Utilisateurs",
+    "audit": "Journal d'audit"
+  },
+  "roles": {
+    "SUPER_ADMIN": "Super administrateur",
+    "ADMIN": "Administrateur",
+    "SUPERVISOR": "Superviseur",
+    "OPERATOR": "Opérateur"
+  },
+  "theme": {
+    "to_dark": "Passer au thème sombre",
+    "to_light": "Passer au thème clair"
+  },
+  "auth": {
+    "loading": "Connexion en cours…",
+    "logout": "Se déconnecter",
+    "error_title": "Connexion impossible",
+    "error_body": "Le service d'authentification ne répond pas. Réessayez dans un instant.",
+    "denied_title": "Accès refusé",
+    "denied_body": "Votre compte n'a aucun rôle Smart Vision. Demandez un accès à un super administrateur."
+  }
+}
