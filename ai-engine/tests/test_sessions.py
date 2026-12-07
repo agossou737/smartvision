@@ -75,3 +75,58 @@ def test_close_all_ends_every_active_session():
 
     assert not registry.active
     assert len(registry.closed) == 2
+
+
+def park(session, x, y, box_height=40.0):
+    from smart_vision_ai.behavior.classifier import VehicleState
+
+    session.state = VehicleState.PARKED
+    session.rest_anchor = (x, y, box_height)
+
+
+def test_a_parked_vehicle_hidden_then_seen_again_keeps_its_session():
+    registry = SessionRegistry(lost_tolerance=1.0, reid_window=60.0, reid_radius=0.5)
+    parked = registry.update(detections([[100, 100, 140, 140]], tracker_ids=[1]), timestamp=0.0)[0]
+    park(parked, 120.0, 140.0)
+    registry.update(detections([]), timestamp=10.0)
+    assert parked not in registry.active
+
+    seen_again = registry.update(detections([[102, 101, 142, 141]], tracker_ids=[5]), timestamp=20.0)[0]
+
+    assert seen_again is parked
+    assert parked.tracker_id == 5
+    assert parked not in registry.closed
+
+
+def test_a_new_vehicle_elsewhere_does_not_take_a_parked_session():
+    registry = SessionRegistry(lost_tolerance=1.0, reid_window=60.0, reid_radius=0.5)
+    parked = registry.update(detections([[100, 100, 140, 140]], tracker_ids=[1]), timestamp=0.0)[0]
+    park(parked, 120.0, 140.0)
+    registry.update(detections([]), timestamp=10.0)
+
+    other = registry.update(detections([[400, 100, 440, 140]], tracker_ids=[5]), timestamp=20.0)[0]
+
+    assert other is not parked
+
+
+def test_a_different_category_does_not_take_a_parked_session():
+    registry = SessionRegistry(lost_tolerance=1.0, reid_window=60.0, reid_radius=0.5)
+    parked = registry.update(detections([[100, 100, 140, 140]], tracker_ids=[1]), timestamp=0.0)[0]
+    park(parked, 120.0, 140.0)
+    registry.update(detections([]), timestamp=10.0)
+
+    truck = registry.update(detections([[100, 100, 140, 140]], class_names=["truck"], tracker_ids=[5]), timestamp=20.0)[0]
+
+    assert truck is not parked
+
+
+def test_a_parked_session_is_closed_after_the_reidentification_window():
+    registry = SessionRegistry(lost_tolerance=1.0, reid_window=60.0, reid_radius=0.5)
+    parked = registry.update(detections([[100, 100, 140, 140]], tracker_ids=[1]), timestamp=0.0)[0]
+    park(parked, 120.0, 140.0)
+    registry.update(detections([]), timestamp=10.0)
+
+    registry.update(detections([]), timestamp=75.0)
+
+    assert parked in registry.closed
+    assert parked.closed_at == pytest.approx(75.0)
