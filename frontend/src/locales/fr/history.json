@@ -1,0 +1,52 @@
+{
+  "title": "Historique des véhicules",
+  "count_one": "{{count}} véhicule affiché",
+  "count_other": "{{count}} véhicules affichés",
+  "camera_fallback": "Caméra {{id}}",
+  "filters": {
+    "camera_id": "Caméra",
+    "category": "Catégorie",
+    "state": "État",
+    "from": "Du",
+    "to": "Au",
+    "all": "Tous"
+  },
+  "categories": {
+    "car": "Voiture",
+    "motorcycle": "Moto",
+    "bus": "Bus",
+    "truck": "Camion"
+  },
+  "columns": {
+    "vehicle": "Véhicule",
+    "category": "Catégorie",
+    "camera": "Caméra",
+    "first_seen": "Première détection",
+    "last_seen": "Dernière détection",
+    "presence": "Durée de présence",
+    "state": "État",
+    "events": "Événements"
+  },
+  "duration": {
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "seconds_one": "{{count}} s",
+    "seconds_other": "{{count}} s"
+  },
+  "empty": "Aucun véhicule enregistré pour l'instant.",
+  "empty_filtered": "Aucun véhicule pour ces filtres.",
+  "reset": "Réinitialiser",
+  "load_more": "Charger plus",
+  "back": "Retour à l'historique",
+  "detail_title": "Véhicule {{number}}, {{category}}",
+  "timeline": "Événements du véhicule",
+  "no_events": "Aucun événement enregistré pour ce véhicule.",
+  "events": {
+    "PARKING_OCCUPIED": "Occupe une place",
+    "PARKING_FREED": "Libère une place",
+    "PARKED_OUTSIDE_SPACE": "Stationné hors d'une place",
+    "RESTRICTED_ZONE_VIOLATION": "Entré en zone interdite"
+  }
+}
