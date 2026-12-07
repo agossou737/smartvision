@@ -398,6 +398,7 @@ Stockage des médias : le volume dépend de la conservation. Il faut compter env
 ## 2.10 Déploiement
 
 - **Développement local sans Docker** : PostgreSQL, Redis, MediaMTX et Keycloak via `docker compose up` (dépendances seules), puis `ai-engine`, `backend` et `frontend` lancés en natif (environnement virtuel Python `.venv`, `npm run dev`).
+- **MediaMTX en développement** : réseau `host` et écoute sur 127.0.0.1, pour joindre le crochet d'autorisation de l'API lancée en natif ; RTSP en TCP seulement (les ports UDP 8000 et 8001 sont pris par l'API). La caméra simulée (`--profile sim`) tourne sur le port 8654.
 - **Serveur Ubuntu unique** : `docker compose up -d`, avec `docker-compose.gpu.yml` si un GPU est présent.
 - **Production ASIN** (phase 11) : Kubernetes on-premises, images construites par GitLab CI et poussées dans Harbor, volumes Longhorn pour PostgreSQL et les médias, placement sur le cluster mutualisé (services standards) avec isolation par namespace, nœuds GPU étiquetés pour `ai-engine`.
 
@@ -413,4 +414,5 @@ Stockage des médias : le volume dépend de la conservation. Il faut compter env
 | ByteTrack via Supervision | `trackers.ByteTrackTracker` (même algorithme, même éditeur) | `sv.ByteTrack` a été retiré de Supervision à partir de la 0.31 |
 | 7 services indépendants | 4 composants déployables, modules séparés dans `ai-engine` | Éviter de faire transiter les images entre services |
 | Table `vehicle_detections` image par image | Pas de stockage par image ; `tracking_sessions` (un véhicule suivi) et `tracking_positions` (échantillonnée à 1 par seconde) | Environ 43 millions de lignes par jour et par caméra sinon |
+| Sources webcam | RTSP et fichier MP4 ; webcam reportée | Une webcam n'est lisible que par la machine qui la porte |
 | YOLO11 comme seul modèle | YOLO11 par défaut, derrière une interface `Detector` ; RF-DETR (Apache-2.0) prêt en alternative | Licence AGPL-3.0 d'Ultralytics (risque R1) |

@@ -73,7 +73,7 @@ Paramètres par caméra : temps minimal d'immobilisation, seuil de mouvement, te
 
 - CRUD, test de connexion, activation et désactivation, affichage du flux, configuration des zones et des paramètres IA, événements associés.
 - Statuts : ONLINE, OFFLINE, CONNECTING, ERROR, calculés à partir des signaux de vie du moteur IA.
-- Sources : webcam, caméra IP ou CCTV en RTSP, fichier MP4.
+- Sources : caméra IP ou CCTV en RTSP, fichier MP4. La webcam locale est reportée : une webcam n'est lisible que par la machine qui la porte, ce qui suppose un moteur sur cette machine.
 - Les identifiants RTSP sont chiffrés en base et ne sont **jamais** renvoyés par l'API ni écrits dans les journaux.
 
 ### F7. Interface web
