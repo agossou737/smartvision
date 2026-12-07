@@ -59,7 +59,7 @@ Paramètres par caméra : temps minimal d'immobilisation, seuil de mouvement, te
 - Dessin de polygones sur une image de la caméra : stationnement, circulation, entrée, sortie, interdite, chargement.
 - Définition manuelle des places (un polygone par place).
 - Statut d'une place : FREE, OCCUPIED, UNAVAILABLE (fixé par un administrateur).
-- Détections dérivées : véhicule stationné hors place, véhicule stationné en zone interdite.
+- Détections dérivées : véhicule stationné hors place, véhicule arrêté ou stationné en zone interdite au-delà d'un délai de grâce (10 s par défaut).
 - Indicateurs : total des places, places occupées, places libres, taux d'occupation.
 - Rattachement par le point d'ancrage bas-centre de la boîte (le point au sol, plus fiable en vue aérienne oblique).
 
@@ -94,7 +94,7 @@ Paramètres par caméra : temps minimal d'immobilisation, seuil de mouvement, te
 
 ### F9. Événements et stockage
 
-- Types : VEHICLE_DETECTED, VEHICLE_ENTERED, VEHICLE_EXITED, VEHICLE_PARKED, VEHICLE_MOVING, VEHICLE_STOPPED, PARKING_OCCUPIED, PARKING_FREED, CAMERA_OFFLINE, CAMERA_ONLINE, RESTRICTED_ZONE_VIOLATION, LINE_CROSSED.
+- Types : VEHICLE_DETECTED, VEHICLE_ENTERED, VEHICLE_EXITED, VEHICLE_PARKED, VEHICLE_MOVING, VEHICLE_STOPPED, PARKING_OCCUPIED, PARKING_FREED, PARKED_OUTSIDE_SPACE, CAMERA_OFFLINE, CAMERA_ONLINE, RESTRICTED_ZONE_VIOLATION, LINE_CROSSED.
 - Captures JPEG et extraits vidéo sur un volume de stockage dédié ; PostgreSQL ne stocke que leur chemin.
 - Aucune image vidéo n'est stockée en base.
 

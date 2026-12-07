@@ -1,6 +1,7 @@
 """Detects and tracks vehicles in a video file and writes an annotated copy: python -m smart_vision_ai.process_video IN OUT."""
 
 import argparse
+import json
 import statistics
 import sys
 import time
@@ -13,7 +14,9 @@ import cv2
 from smart_vision_ai.behavior.classifier import BehaviorClassifier, BehaviorConfig, VehicleState
 from smart_vision_ai.detection.detector import Detector
 from smart_vision_ai.detection.ultralytics_detector import VEHICLE_CLASSES, UltralyticsDetector
-from smart_vision_ai.publishing.annotator import VehicleAnnotator, vehicle_label
+from smart_vision_ai.parking.layout import LayoutError, ParkingLayout, load_layout
+from smart_vision_ai.parking.occupancy import ParkingAnalyzer
+from smart_vision_ai.publishing.annotator import VehicleAnnotator, draw_layout, vehicle_label
 from smart_vision_ai.tracking.sessions import SessionRegistry, TrackSession
 from smart_vision_ai.tracking.tracker import VehicleTracker
 from smart_vision_ai.video.camera_reader import read_frames, source_size
@@ -21,6 +24,8 @@ from smart_vision_ai.video.camera_reader import read_frames, source_size
 ENGINE_ROOT = Path(__file__).parents[1]
 # ByteTrack recovers partly hidden vehicles from weak boxes, so the detector keeps everything above this floor...
 DETECTION_FLOOR = 0.1
+# Event names of docs/01 F9; a fall back to UNKNOWN is a measurement gap, not a business event.
+STATE_EVENTS = {"DRIVING": "VEHICLE_MOVING", "STOPPED": "VEHICLE_STOPPED", "PARKED": "VEHICLE_PARKED"}
 
 
 @dataclass
@@ -29,6 +34,8 @@ class VideoSummary:
     inference_ms: list[float] = field(default_factory=list)
     sessions: list[TrackSession] = field(default_factory=list)
     state_changes: Counter[str] = field(default_factory=Counter)
+    parking: dict | None = None
+    events: Counter[str] = field(default_factory=Counter)
 
     @property
     def median_inference_ms(self) -> float:
@@ -49,6 +56,8 @@ def process_video(
     analysis_fps: float = 10,
     lost_tolerance: float = 3.0,
     show_confidence: bool = True,
+    layout: ParkingLayout | None = None,
+    events_path: Path | None = None,
 ) -> VideoSummary:
     # The output keeps only analysed frames, at the analysis rate, so every drawn box matches its image...
     tracker = tracker or VehicleTracker(lost_tolerance=lost_tolerance)
@@ -60,6 +69,10 @@ def process_video(
     writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), analysis_fps, (width, height))
     if not writer.isOpened():
         raise RuntimeError(f"cannot write video {output}")
+    parking = ParkingAnalyzer(layout, width, height) if layout else None
+    if events_path:
+        events_path.parent.mkdir(parents=True, exist_ok=True)
+    events_file = events_path.open("w", buffering=1) if events_path else None
 
     summary = VideoSummary()
     timestamp = 0.0
@@ -71,14 +84,26 @@ def process_video(
             summary.inference_ms.append((time.perf_counter() - start) * 1000)
             summary.frames_analyzed += 1
 
+            events: list[dict] = []
             tracked = tracker.update(detections, timestamp=timestamp)
             sessions = registry.update(tracked, timestamp=timestamp)
             box_heights = tracked.xyxy[:, 3] - tracked.xyxy[:, 1]
             for session, box_height in zip(sessions, box_heights):
-                change = classifier.update(session, box_height=float(box_height))
+                in_zone = parking.in_parking_zone(session) if parking else False
+                change = classifier.update(session, box_height=float(box_height), in_parking_zone=in_zone)
                 if change:
                     summary.state_changes[change.current] += 1
-            classifier.retain(registry.active + registry.held)
+                    if change.current in STATE_EVENTS:
+                        events.append(_state_event(change))
+            alive = registry.active + registry.held
+            classifier.retain(alive)
+            if parking:
+                events += parking.update(alive, timestamp=timestamp)
+            for event in events:
+                summary.events[event["type"]] += 1
+                if events_file:
+                    events_file.write(json.dumps(event) + "\n")
+            events.clear()
 
             states = [VehicleState(session.state) for session in sessions]
             labels = [
@@ -87,13 +112,30 @@ def process_video(
                 )
                 for session, state, confidence in zip(sessions, states, tracked.confidence)
             ]
-            writer.write(annotator.annotate(frame.image, tracked, labels=labels, states=states))
+            annotated = annotator.annotate(frame.image, tracked, labels=labels, states=states)
+            writer.write(draw_layout(annotated, parking) if parking else annotated)
     finally:
         writer.release()
+        if events_file:
+            events_file.close()
 
     registry.close_all(timestamp=timestamp)
     summary.sessions = registry.closed
+    summary.parking = parking.counters() if parking else None
     return summary
+
+
+def _state_event(change) -> dict:
+    session = change.session
+    return {
+        "type": STATE_EVENTS[change.current],
+        "occurred_at": round(change.timestamp, 3),
+        "session_id": str(session.id),
+        "display_number": session.display_number,
+        "category": session.category,
+        "previous_state": change.previous,
+        "state": change.current,
+    }
 
 
 def main() -> int:
@@ -110,7 +152,14 @@ def main() -> int:
     parser.add_argument("--min-area-ratio", type=float, default=0.0)
     parser.add_argument("--classes", nargs="+", default=list(VEHICLE_CLASSES))
     parser.add_argument("--hide-confidence", action="store_true")
+    parser.add_argument("--zones", type=Path, help="camera layout JSON (zones and parking spaces)")
+    parser.add_argument("--events", type=Path, help="JSONL file receiving state and parking events")
     args = parser.parse_args()
+    try:
+        layout = load_layout(args.zones) if args.zones else None
+    except LayoutError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
 
     detector = UltralyticsDetector(
         args.model,
@@ -129,6 +178,8 @@ def main() -> int:
         analysis_fps=args.analysis_fps,
         lost_tolerance=args.lost_tolerance,
         show_confidence=not args.hide_confidence,
+        layout=layout,
+        events_path=args.events,
     )
 
     if summary.frames_analyzed == 0:
@@ -145,6 +196,16 @@ def main() -> int:
     print("State changes:")
     for state in (VehicleState.DRIVING, VehicleState.STOPPED, VehicleState.PARKED, VehicleState.UNKNOWN):
         print(f"  to {state:<8} {summary.state_changes[state]}")
+    if summary.parking:
+        counters = summary.parking
+        print(f"Parking at end      {counters['occupied']} occupied, {counters['free']} free, "
+              f"{counters['unavailable']} unavailable ({counters['occupancy_rate']:.0%})")
+    if summary.events:
+        print("Events:")
+        for name, count in sorted(summary.events.items()):
+            print(f"  {name:<26} {count}")
+    if args.events:
+        print(f"Event log           {args.events}")
     print(f"Annotated video     {args.output}")
     return 0
 
