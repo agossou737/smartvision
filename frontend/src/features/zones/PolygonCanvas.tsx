@@ -23,6 +23,7 @@ export function PolygonCanvas({ label, shapes, draft, pointLabel, onClick, onCha
   const ref = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<Size>({ width: 0, height: 0 });
   const [dragging, setDragging] = useState<number | null>(null);
+  const moved = useRef(false);
 
   useLayoutEffect(() => {
     const svg = ref.current!;
@@ -44,6 +45,7 @@ export function PolygonCanvas({ label, shapes, draft, pointLabel, onClick, onCha
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     if (dragging === null || !draft || !onChange) return;
+    moved.current = true;
     const [px, size] = local(event);
     onChange(movePoint(draft.points, dragging, toNormalized(px, size)));
   };
@@ -90,7 +92,14 @@ export function PolygonCanvas({ label, shapes, draft, pointLabel, onClick, onCha
                 onPointerDown={(event) => {
                   if (!onChange) return;
                   event.stopPropagation();
+                  moved.current = false;
                   setDragging(index);
+                }}
+                // Only a plain click on the first point reaches the canvas (it closes the shape); the click
+                // that ends a drag, or one on another point, must not add a point.
+                onClick={(event) => {
+                  if (moved.current || index !== 0) event.stopPropagation();
+                  moved.current = false;
                 }}
               >
                 <circle cx={cx} cy={cy} r={22} className="fill-transparent" />

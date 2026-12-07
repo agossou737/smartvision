@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
+import { toastProblem } from "@/components/toastProblem";
 import { z } from "zod";
-import { ApiError } from "@/api/problems";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -41,7 +41,7 @@ const draftSchema = z.object({
   points: z.array(z.tuple([z.number(), z.number()])).min(3, { message: "zones.errors.points" }).max(200, { message: "zones.errors.too_many_points" }),
 });
 
-const failure = (error: unknown) => toast.error(error instanceof ApiError ? error.title : String(error));
+const failure = toastProblem;
 
 export function ZonesPage() {
   const { t } = useTranslation();
@@ -127,9 +127,10 @@ function Editor({ cameraId, zones, spaces }: { cameraId: number; zones: Zone[]; 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="flex flex-col gap-2 lg:sticky lg:top-6 lg:col-span-2 lg:self-start">
+        {/* object-fill: points are normalised to this box, so the image must fill it exactly, never be cropped. */}
         <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted">
           {snapshot.url
-            ? <img src={snapshot.url} alt="" className="size-full object-cover" />
+            ? <img src={snapshot.url} alt="" className="size-full object-fill" />
             : <p className="p-4 text-sm text-muted-foreground">{t(snapshot.state === "loading" ? "common.loading" : "zones.no_image")}</p>}
           <PolygonCanvas
             label={t("zones.canvas")}

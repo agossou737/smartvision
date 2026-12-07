@@ -73,3 +73,18 @@ test("an arrow key moves a focused point by 1 percent", async () => {
   await screen.findByText("Zone Rang sud enregistrée");
   expect(posted.patch).toEqual({ polygon: [[0.11, 0.11], [0.5, 0.1], [0.5, 0.5]] });
 });
+
+test("dragging or clicking a placed point does not add another point", async () => {
+  renderRoutes(routes, { path: "/cameras/3/zones", roles: ["ADMIN"] });
+  await userEvent.click(await screen.findByRole("button", { name: "Nouvelle zone" }));
+  clickAt(100, 50);
+  clickAt(900, 50);
+  clickAt(900, 450);
+  const second = screen.getByRole("button", { name: /^Point 2 sur 3/ });
+  fireEvent.pointerDown(second, { clientX: 900, clientY: 50 });
+  fireEvent.pointerMove(canvas(), { clientX: 800, clientY: 60 });
+  fireEvent.pointerUp(canvas(), { clientX: 800, clientY: 60 });
+  fireEvent.click(second, { clientX: 800, clientY: 60 });
+  fireEvent.click(screen.getByRole("button", { name: /^Point 3 sur 3/ }), { clientX: 900, clientY: 450 });
+  expect(screen.getByText("3 points placés")).toBeInTheDocument();
+});
