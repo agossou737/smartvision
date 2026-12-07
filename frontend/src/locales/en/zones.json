@@ -1,0 +1,59 @@
+{
+  "title": "[en] Zones et places de {{name}}",
+  "canvas": "[en] Plan de la caméra",
+  "no_image": "[en] Pas d'image de cette caméra pour l'instant ; les zones restent modifiables.",
+  "point": "[en] Point {{index}} sur {{total}} de {{name}}",
+  "new_zone": "[en] Nouvelle zone",
+  "new_space": "[en] Nouvelle place",
+  "add_zone": "[en] Nouvelle zone",
+  "add_space": "[en] Nouvelle place",
+  "help": {
+    "idle": "[en] Choisissez « Nouvelle zone » ou « Nouvelle place », ou modifiez la forme d'un élément de la liste.",
+    "drawing": "[en] Cliquez sur l'image pour placer les points. Cliquez sur le premier point ou sur « Fermer la forme » pour terminer.",
+    "editing": "[en] Déplacez les points à la souris, ou sélectionnez un point avec Tab et déplacez-le avec les flèches."
+  },
+  "fields": {
+    "zone_name": "[en] Nom de la zone",
+    "space_label": "[en] Numéro de la place",
+    "zone_type": "[en] Type de zone",
+    "parent_zone": "[en] Zone"
+  },
+  "points_count_one": "[en] {{count}} point placé",
+  "points_count_other": "[en] {{count}} points placés",
+  "save_zone": "[en] Enregistrer la zone",
+  "save_space": "[en] Enregistrer la place",
+  "save_shape": "[en] Enregistrer la forme",
+  "close_shape": "[en] Fermer la forme",
+  "zones": "[en] Zones",
+  "spaces": "[en] Places",
+  "empty_zones": "[en] Aucune zone. Dessinez la première sur l'image.",
+  "empty_spaces": "[en] Aucune place. Dessinez-en une sur l'image.",
+  "type_of": "[en] Type de {{name}}",
+  "zone_of": "[en] Zone de {{name}}",
+  "no_zone": "[en] Aucune zone",
+  "unavailable": "[en] Indisponible",
+  "edit_shape": "[en] Modifier la forme",
+  "edit_shape_of": "[en] Modifier la forme de {{name}}",
+  "delete": "[en] Supprimer",
+  "delete_label": "[en] Supprimer {{name}}",
+  "delete_title": "[en] Supprimer {{name}} ?",
+  "delete_body": "[en] La forme est supprimée définitivement. Les places d'une zone supprimée restent, sans zone.",
+  "types": {
+    "PARKING": "[en] Stationnement",
+    "TRAFFIC": "[en] Circulation",
+    "ENTRY": "[en] Entrée",
+    "EXIT": "[en] Sortie",
+    "RESTRICTED": "[en] Interdite",
+    "LOADING": "[en] Livraison"
+  },
+  "errors": {
+    "points": "[en] Au moins 3 points.",
+    "too_many_points": "[en] 200 points au plus."
+  },
+  "toast": {
+    "zone_saved": "[en] Zone {{name}} enregistrée",
+    "space_saved": "[en] Place {{name}} enregistrée",
+    "deleted": "[en] {{name}} supprimée"
+  },
+  "unavailable_of": "[en] {{name}} indisponible"
+}

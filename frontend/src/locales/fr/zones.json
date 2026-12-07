@@ -1,0 +1,59 @@
+{
+  "title": "Zones et places de {{name}}",
+  "canvas": "Plan de la caméra",
+  "no_image": "Pas d'image de cette caméra pour l'instant ; les zones restent modifiables.",
+  "point": "Point {{index}} sur {{total}} de {{name}}",
+  "new_zone": "Nouvelle zone",
+  "new_space": "Nouvelle place",
+  "add_zone": "Nouvelle zone",
+  "add_space": "Nouvelle place",
+  "help": {
+    "idle": "Choisissez « Nouvelle zone » ou « Nouvelle place », ou modifiez la forme d'un élément de la liste.",
+    "drawing": "Cliquez sur l'image pour placer les points. Cliquez sur le premier point ou sur « Fermer la forme » pour terminer.",
+    "editing": "Déplacez les points à la souris, ou sélectionnez un point avec Tab et déplacez-le avec les flèches."
+  },
+  "fields": {
+    "zone_name": "Nom de la zone",
+    "space_label": "Numéro de la place",
+    "zone_type": "Type de zone",
+    "parent_zone": "Zone"
+  },
+  "points_count_one": "{{count}} point placé",
+  "points_count_other": "{{count}} points placés",
+  "save_zone": "Enregistrer la zone",
+  "save_space": "Enregistrer la place",
+  "save_shape": "Enregistrer la forme",
+  "close_shape": "Fermer la forme",
+  "zones": "Zones",
+  "spaces": "Places",
+  "empty_zones": "Aucune zone. Dessinez la première sur l'image.",
+  "empty_spaces": "Aucune place. Dessinez-en une sur l'image.",
+  "type_of": "Type de {{name}}",
+  "zone_of": "Zone de {{name}}",
+  "no_zone": "Aucune zone",
+  "unavailable": "Indisponible",
+  "edit_shape": "Modifier la forme",
+  "edit_shape_of": "Modifier la forme de {{name}}",
+  "delete": "Supprimer",
+  "delete_label": "Supprimer {{name}}",
+  "delete_title": "Supprimer {{name}} ?",
+  "delete_body": "La forme est supprimée définitivement. Les places d'une zone supprimée restent, sans zone.",
+  "types": {
+    "PARKING": "Stationnement",
+    "TRAFFIC": "Circulation",
+    "ENTRY": "Entrée",
+    "EXIT": "Sortie",
+    "RESTRICTED": "Interdite",
+    "LOADING": "Livraison"
+  },
+  "errors": {
+    "points": "Au moins 3 points.",
+    "too_many_points": "200 points au plus."
+  },
+  "toast": {
+    "zone_saved": "Zone {{name}} enregistrée",
+    "space_saved": "Place {{name}} enregistrée",
+    "deleted": "{{name}} supprimée"
+  },
+  "unavailable_of": "{{name}} indisponible"
+}

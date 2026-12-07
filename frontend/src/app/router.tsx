@@ -18,6 +18,7 @@ export const screens: RouteObject[] = [
     children: [
       { path: "cameras/new", lazy: () => import("@/features/cameras/CameraForm").then((m) => ({ Component: m.CameraForm })) },
       { path: "cameras/:cameraId", lazy: () => import("@/features/cameras/CameraForm").then((m) => ({ Component: m.CameraForm })) },
+      { path: "cameras/:cameraId/zones", lazy: () => import("@/features/zones/ZonesPage").then((m) => ({ Component: m.ZonesPage })) },
     ],
   },
 ];
