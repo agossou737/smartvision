@@ -1,0 +1,48 @@
+{
+  "title": "Alertes",
+  "open_count_one": "alerte à prendre en charge",
+  "open_count_other": "alertes à prendre en charge",
+  "camera_fallback": "Caméra {{id}}",
+  "filters": {
+    "status": "Statut",
+    "camera_id": "Caméra",
+    "all": "Toutes"
+  },
+  "status": {
+    "NEW": "Nouvelle",
+    "ACKNOWLEDGED": "Prise en charge",
+    "RESOLVED": "Résolue"
+  },
+  "types": {
+    "RESTRICTED_ZONE_VIOLATION": "Véhicule en zone interdite",
+    "PARKED_OUTSIDE_SPACE": "Stationnement hors place"
+  },
+  "columns": {
+    "raised_at": "Déclenchée le",
+    "type": "Alerte",
+    "camera": "Caméra",
+    "status": "Statut",
+    "actions": "Actions"
+  },
+  "actions": {
+    "acknowledge": "Prendre en charge",
+    "resolve": "Résoudre"
+  },
+  "done": {
+    "acknowledge": "Alerte prise en charge.",
+    "resolve": "Alerte résolue."
+  },
+  "empty": "Aucune alerte pour l'instant.",
+  "empty_filtered": "Aucune alerte pour ces filtres.",
+  "reset": "Réinitialiser",
+  "load_more": "Charger plus",
+  "back": "Retour aux alertes",
+  "detail": {
+    "not_found": "Alerte introuvable parmi les 200 plus récentes.",
+    "acknowledged_at": "Prise en charge le",
+    "resolved_at": "Résolue le",
+    "never": "Pas encore",
+    "description": "Description",
+    "vehicle": "Voir le véhicule dans l'historique"
+  }
+}

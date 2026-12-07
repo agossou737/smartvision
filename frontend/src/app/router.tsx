@@ -16,6 +16,8 @@ export const screens: RouteObject[] = [
   { path: "live/:cameraId", errorElement: <RouteError />, lazy: () => import("@/features/live/LivePage").then((m) => ({ Component: m.LivePage })) },
   { path: "history", errorElement: <RouteError />, lazy: () => import("@/features/history/HistoryPage").then((m) => ({ Component: m.HistoryPage })) },
   { path: "history/:sessionId", errorElement: <RouteError />, lazy: () => import("@/features/history/SessionDetail").then((m) => ({ Component: m.SessionDetail })) },
+  { path: "alerts", errorElement: <RouteError />, lazy: () => import("@/features/alerts/AlertsPage").then((m) => ({ Component: m.AlertsPage })) },
+  { path: "alerts/:alertId", errorElement: <RouteError />, lazy: () => import("@/features/alerts/AlertDetail").then((m) => ({ Component: m.AlertDetail })) },
   // Reading the AI configuration is open to every role; the page itself locks editing.
   { path: "settings/ai", errorElement: <RouteError />, lazy: () => import("@/features/ai-settings/AiSettingsPage").then((m) => ({ Component: m.AiSettingsPage })) },
   { path: "cameras/:cameraId/ai", errorElement: <RouteError />, lazy: () => import("@/features/ai-settings/AiSettingsPage").then((m) => ({ Component: m.AiSettingsPage })) },
