@@ -154,7 +154,7 @@ erDiagram
     alerts {
         bigint id PK
         bigint camera_id FK
-        bigint event_id FK
+        bigint event_id "référence logique"
         uuid session_id
         text alert_type
         text severity "INFO, WARNING, CRITICAL"
@@ -206,6 +206,7 @@ Tables ajoutées par rapport au minimum du cahier des charges :
 - `ai_configurations` : un index unique partiel `(camera_id) WHERE is_current` garantit une seule configuration courante par caméra. Chaque modification crée une nouvelle version, ce qui donne un historique et un retour arrière.
 - `tracking_sessions.display_number` : unique par `(camera_id, display_number)` parmi les sessions ouvertes. Le compteur repart d'un numéro stocké dans Redis à chaque redémarrage du worker.
 - `parking_spaces.occupied_by_session_id` : référence logique (sans clé étrangère) pour ne pas bloquer la purge des sessions.
+- `alerts.event_id` : référence logique, elle aussi. PostgreSQL n'accepte une clé étrangère vers `vehicle_events`, partitionnée, que si elle inclut la colonne de partition `occurred_at`.
 - Suppression d'une caméra : **désactivation** (`is_enabled = false`) par défaut. Une suppression définitive, réservée à SUPER_ADMIN, entraîne la suppression en cascade de ses zones, places, lignes et configurations ; l'historique est ensuite purgé par la politique de conservation.
 
 ## 3.4 Index
@@ -233,6 +234,8 @@ Hypothèse : 1 caméra de parking, 50 véhicules présents en moyenne, 300 sessi
 | --- | --- | --- |
 | `tracking_positions` | environ 4,3 millions de lignes (1 point par seconde par véhicule présent) | Partitionnement **mensuel** par `recorded_at` ; purge par `DROP PARTITION` |
 | `vehicle_events` | quelques milliers | Partitionnement mensuel par `occurred_at` |
+
+La fonction SQL `create_monthly_partition(table, mois)` crée une partition mensuelle si elle n'existe pas. La migration initiale l'appelle pour le mois courant et les deux suivants ; le worker du backend l'appellera chaque mois à partir de la phase 10. Une partition `DEFAULT` par table reçoit les lignes hors des mois créés, pour qu'aucune insertion n'échoue ; elle doit rester vide en fonctionnement normal.
 | `tracking_sessions` | environ 300 | Table simple |
 | `camera_statistics` | 288 tranches par catégorie | Table simple |
 
