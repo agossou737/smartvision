@@ -45,7 +45,7 @@ function SidebarFooter() {
         {role && <div className="text-muted-foreground">{t(`common.roles.${role}`)}</div>}
       </div>
       <div className="flex gap-1">
-        <Button variant="ghost" className="min-h-11" onClick={toggleTheme} aria-label={t(theme === "light" ? "common.theme.to_dark" : "common.theme.to_light")}>
+        <Button variant="ghost" className="min-h-11 min-w-11" onClick={toggleTheme} aria-label={t(theme === "light" ? "common.theme.to_dark" : "common.theme.to_light")}>
           {theme === "light" ? <Moon aria-hidden /> : <Sun aria-hidden />}
         </Button>
         <Button variant="ghost" className="min-h-11" onClick={logout}>
@@ -70,7 +70,7 @@ export function AppShell({ openAlerts }: { openAlerts: number }) {
         <span className="font-heading font-semibold">{t("common.app.name")}</span>
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" className="min-h-11" aria-label={t("common.nav.open_menu")}>
+            <Button variant="ghost" className="min-h-11 min-w-11" aria-label={t("common.nav.open_menu")}>
               <Menu aria-hidden />
             </Button>
           </SheetTrigger>

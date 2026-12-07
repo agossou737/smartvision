@@ -1,0 +1,86 @@
+{
+  "title": "[en] Caméras",
+  "count_one": "[en] {{count}} caméra",
+  "count_other": "[en] {{count}} caméras",
+  "add": "[en] Ajouter une caméra",
+  "empty_writer": "[en] Aucune caméra. Ajoutez la première pour commencer.",
+  "empty_reader": "[en] Aucune caméra pour l'instant.",
+  "no_image": "[en] Pas d'image",
+  "thumbnail_alt": "[en] Dernière image de {{name}}",
+  "back": "[en] Retour aux caméras",
+  "new_title": "[en] Nouvelle caméra",
+  "save": "[en] Enregistrer",
+  "create": "[en] Créer la caméra",
+  "columns": {
+    "image": "[en] Image",
+    "name": "[en] Nom",
+    "location": "[en] Emplacement",
+    "source": "[en] Source",
+    "status": "[en] Statut",
+    "actions": "[en] Actions"
+  },
+  "status": {
+    "ONLINE": "[en] En ligne",
+    "OFFLINE": "[en] Hors ligne",
+    "CONNECTING": "[en] Connexion en cours",
+    "ERROR": "[en] En erreur",
+    "DISABLED": "[en] Désactivée"
+  },
+  "source": {
+    "RTSP": "[en] Flux RTSP",
+    "FILE": "[en] Fichier MP4"
+  },
+  "fields": {
+    "code": "[en] Code",
+    "name": "[en] Nom",
+    "location": "[en] Emplacement",
+    "description": "[en] Description",
+    "source_type": "[en] Type de source",
+    "source_url": "[en] Adresse du flux"
+  },
+  "help": {
+    "code": "[en] Lettres, chiffres, tiret et soulignement, 40 au plus. Ne change plus après la création.",
+    "rtsp": "[en] Par exemple rtsp://10.0.0.5:554/stream1. Les identifiants restent chiffrés et ne sont jamais réaffichés.",
+    "file": "[en] Chemin relatif dans le dossier des vidéos, par exemple demo/parking.mp4.",
+    "keep_source": "[en] Laissez vide pour garder la source actuelle."
+  },
+  "errors": {
+    "code": "[en] Lettres, chiffres, tiret et soulignement uniquement, 40 au plus.",
+    "rtsp": "[en] L'adresse commence par rtsp:// ou rtsps:// suivi de l'hôte.",
+    "file": "[en] Un chemin relatif vers un fichier .mp4, sans « .. »."
+  },
+  "server": {
+    "code": "[en] Ce code est refusé par le serveur, il est peut-être déjà pris.",
+    "name": "[en] Ce nom est refusé par le serveur.",
+    "source_url": "[en] Le serveur refuse cette adresse : vérifiez le schéma, l'hôte et le port."
+  },
+  "actions": {
+    "menu": "[en] Actions pour {{name}}",
+    "edit": "[en] Modifier",
+    "test": "[en] Tester la connexion",
+    "disable": "[en] Désactiver",
+    "enable": "[en] Activer",
+    "zones": "[en] Zones",
+    "delete": "[en] Supprimer"
+  },
+  "delete": {
+    "title": "[en] Supprimer {{name}} ?",
+    "body": "[en] La caméra, ses zones, ses places et son historique seront supprimés définitivement."
+  },
+  "toast": {
+    "created": "[en] Caméra {{name}} créée",
+    "saved": "[en] Caméra {{name}} enregistrée",
+    "enabled": "[en] Caméra {{name}} activée",
+    "disabled": "[en] Caméra {{name}} désactivée",
+    "deleted": "[en] Caméra {{name}} supprimée"
+  },
+  "test": {
+    "ready": "[en] Flux reçu : {{tracks}}",
+    "no_track": "[en] aucune piste",
+    "detail": {
+      "disabled": "[en] La caméra est désactivée, aucun flux n'est demandé.",
+      "not_configured": "[en] Le flux n'est pas encore configuré sur le serveur vidéo.",
+      "no_stream": "[en] Aucun flux reçu pour l'instant."
+    }
+  }
+}

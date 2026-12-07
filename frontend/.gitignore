@@ -25,3 +25,4 @@ dist-ssr
 responsive-report/
 playwright-report/
 test-results/
+playwright/.auth/

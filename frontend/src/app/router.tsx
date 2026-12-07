@@ -1,15 +1,27 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
+import { PageLoading } from "@/components/PageLoading";
 import { RouteError } from "@/components/RouteError";
 import { useOpenAlertsCount } from "@/features/alerts/useOpenAlertsCount";
 import { AppShell } from "./AppShell";
+import { RequireRole } from "./RequireRole";
 
 function Shell() {
   return <AppShell openAlerts={useOpenAlertsCount()} />;
 }
 
 // Each feature task adds its lazy screens here, each with its own error boundary.
-export const screens: RouteObject[] = [];
+export const screens: RouteObject[] = [
+  { path: "cameras", errorElement: <RouteError />, lazy: () => import("@/features/cameras/CamerasPage").then((m) => ({ Component: m.CamerasPage })) },
+  {
+    element: <RequireRole />,
+    errorElement: <RouteError />,
+    children: [
+      { path: "cameras/new", lazy: () => import("@/features/cameras/CameraForm").then((m) => ({ Component: m.CameraForm })) },
+      { path: "cameras/:cameraId", lazy: () => import("@/features/cameras/CameraForm").then((m) => ({ Component: m.CameraForm })) },
+    ],
+  },
+];
 
 export const router = createBrowserRouter([
-  { path: "/", element: <Shell />, errorElement: <RouteError />, children: [...screens, { path: "*", errorElement: <RouteError />, loader: () => { throw new Response(null, { status: 404 }); } }] },
+  { path: "/", element: <Shell />, errorElement: <RouteError />, hydrateFallbackElement: <PageLoading />, children: [...screens, { path: "*", errorElement: <RouteError />, loader: () => { throw new Response(null, { status: 404 }); } }] },
 ]);

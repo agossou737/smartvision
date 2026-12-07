@@ -25,13 +25,15 @@ if (!baseUrl) {
 const routes = routesArg.length ? routesArg : ["/"];
 mkdirSync(OUT, { recursive: true });
 
+// Project change: STORAGE_STATE points at a signed-in Playwright state (pages sit behind Keycloak).
+const storageState = process.env.STORAGE_STATE || undefined;
 const browser = await chromium.launch();
 let failures = 0, warnings = 0;
 
 for (const route of routes) {
   const url = new URL(route, baseUrl).href;
   for (const width of WIDTHS) {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const page = await browser.newPage({ viewport: { width, height: 900 }, storageState });
     try {
       await page.goto(url, { waitUntil: "networkidle", timeout: 30000 });
 

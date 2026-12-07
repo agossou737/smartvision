@@ -1,19 +1,17 @@
 import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { server } from "@/test/server";
 import { api, setTokenSource, unwrap } from "./client";
 import { ApiError } from "./problems";
 
 const seen: (string | null)[] = [];
-const server = setupServer(
+beforeEach(() => server.use(
   http.get("*/api/v1/me", ({ request }) => {
     seen.push(request.headers.get("Authorization"));
     return HttpResponse.json({ username: "op" });
   }),
-);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => { seen.length = 0; server.resetHandlers(); });
-afterAll(() => server.close());
+));
+afterEach(() => { seen.length = 0; });
 
 test("the bearer token is sent", async () => {
   setTokenSource(async () => "abc");

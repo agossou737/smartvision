@@ -1,0 +1,86 @@
+{
+  "title": "Caméras",
+  "count_one": "{{count}} caméra",
+  "count_other": "{{count}} caméras",
+  "add": "Ajouter une caméra",
+  "empty_writer": "Aucune caméra. Ajoutez la première pour commencer.",
+  "empty_reader": "Aucune caméra pour l'instant.",
+  "no_image": "Pas d'image",
+  "thumbnail_alt": "Dernière image de {{name}}",
+  "back": "Retour aux caméras",
+  "new_title": "Nouvelle caméra",
+  "save": "Enregistrer",
+  "create": "Créer la caméra",
+  "columns": {
+    "image": "Image",
+    "name": "Nom",
+    "location": "Emplacement",
+    "source": "Source",
+    "status": "Statut",
+    "actions": "Actions"
+  },
+  "status": {
+    "ONLINE": "En ligne",
+    "OFFLINE": "Hors ligne",
+    "CONNECTING": "Connexion en cours",
+    "ERROR": "En erreur",
+    "DISABLED": "Désactivée"
+  },
+  "source": {
+    "RTSP": "Flux RTSP",
+    "FILE": "Fichier MP4"
+  },
+  "fields": {
+    "code": "Code",
+    "name": "Nom",
+    "location": "Emplacement",
+    "description": "Description",
+    "source_type": "Type de source",
+    "source_url": "Adresse du flux"
+  },
+  "help": {
+    "code": "Lettres, chiffres, tiret et soulignement, 40 au plus. Ne change plus après la création.",
+    "rtsp": "Par exemple rtsp://10.0.0.5:554/stream1. Les identifiants restent chiffrés et ne sont jamais réaffichés.",
+    "file": "Chemin relatif dans le dossier des vidéos, par exemple demo/parking.mp4.",
+    "keep_source": "Laissez vide pour garder la source actuelle."
+  },
+  "errors": {
+    "code": "Lettres, chiffres, tiret et soulignement uniquement, 40 au plus.",
+    "rtsp": "L'adresse commence par rtsp:// ou rtsps:// suivi de l'hôte.",
+    "file": "Un chemin relatif vers un fichier .mp4, sans « .. »."
+  },
+  "server": {
+    "code": "Ce code est refusé par le serveur, il est peut-être déjà pris.",
+    "name": "Ce nom est refusé par le serveur.",
+    "source_url": "Le serveur refuse cette adresse : vérifiez le schéma, l'hôte et le port."
+  },
+  "actions": {
+    "menu": "Actions pour {{name}}",
+    "edit": "Modifier",
+    "test": "Tester la connexion",
+    "disable": "Désactiver",
+    "enable": "Activer",
+    "zones": "Zones",
+    "delete": "Supprimer"
+  },
+  "delete": {
+    "title": "Supprimer {{name}} ?",
+    "body": "La caméra, ses zones, ses places et son historique seront supprimés définitivement."
+  },
+  "toast": {
+    "created": "Caméra {{name}} créée",
+    "saved": "Caméra {{name}} enregistrée",
+    "enabled": "Caméra {{name}} activée",
+    "disabled": "Caméra {{name}} désactivée",
+    "deleted": "Caméra {{name}} supprimée"
+  },
+  "test": {
+    "ready": "Flux reçu : {{tracks}}",
+    "no_track": "aucune piste",
+    "detail": {
+      "disabled": "La caméra est désactivée, aucun flux n'est demandé.",
+      "not_configured": "Le flux n'est pas encore configuré sur le serveur vidéo.",
+      "no_stream": "Aucun flux reçu pour l'instant."
+    }
+  }
+}

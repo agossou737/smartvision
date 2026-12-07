@@ -6,5 +6,11 @@
   "page_title": "Cette page n'a pas pu s'afficher",
   "page_body": "Une erreur est survenue. Rechargez la page.",
   "not_found_title": "Page introuvable",
-  "not_found_body": "Cette adresse ne correspond à aucune page."
+  "not_found_body": "Cette adresse ne correspond à aucune page.",
+  "required": "Ce champ est obligatoire.",
+  "too_long": "Ce texte est trop long.",
+  "server_field": "Valeur refusée par le serveur.",
+  "summary_title": "Corrigez les champs suivants",
+  "forbidden_title": "Accès réservé",
+  "forbidden_body": "Cet écran est réservé aux administrateurs."
 }

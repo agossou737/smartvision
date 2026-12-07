@@ -32,5 +32,10 @@
     "error_body": "Le service d'authentification ne répond pas. Réessayez dans un instant.",
     "denied_title": "Accès refusé",
     "denied_body": "Votre compte n'a aucun rôle Smart Vision. Demandez un accès à un super administrateur."
-  }
+  },
+  "cancel": "Annuler",
+  "optional": "(facultatif)",
+  "loading": "Chargement",
+  "first_page": "Première page",
+  "next_page": "Page suivante"
 }
