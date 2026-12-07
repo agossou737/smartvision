@@ -1,0 +1,12 @@
+fastapi[standard]<0.166,>=0.165
+sqlalchemy[asyncio]<2.2,>=2.1
+asyncpg>=0.32
+alembic<2,>=1.20
+pydantic-settings<3,>=2.16
+pyjwt[crypto]<3,>=2.15
+cryptography>=51
+httpx>=0.29
+
+[dev]
+pytest>=9
+pytest-asyncio>=1.5
