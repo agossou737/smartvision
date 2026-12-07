@@ -104,7 +104,7 @@ Le cahier des charges liste 7 services. Ils se répartissent ainsi en composants
 - FastAPI, Pydantic v2, SQLAlchemy 2 en asynchrone (`asyncpg`), Alembic, Uvicorn.
 - Authentification : validation des JWT Keycloak (signature par JWKS mis en cache, `iss`, `aud`, `exp`), rôles lus dans le jeton, filtrage par caméra via `user_camera_access`.
 - API REST `/api/v1` : caméras, zones, places, lignes, configurations IA, sessions de suivi, événements, alertes, statistiques, utilisateurs (miroir Keycloak et droits par caméra), journal d'audit. Erreurs au format RFC 9457 (`application/problem+json`), pagination par curseur.
-- WebSocket `/ws` : authentifié par un jeton passé au premier message (pas dans l'URL), abonnement par caméra, diffusion des événements, alertes, compteurs et statuts.
+- WebSocket `/ws` : authentifié par un jeton passé au premier message (pas dans l'URL), abonnement par caméra, diffusion des événements, alertes, compteurs et statuts. Protocole détaillé dans `backend/README.md` (codes de fermeture 4401 et 4403).
 - Consommateur Redis Streams (groupe de consommateurs, acquittement après écriture en base) : persiste sessions, positions échantillonnées et événements, crée les alertes, diffuse sur WebSocket.
 - Intégration MediaMTX :
   - à la création ou la modification d'une caméra, le backend crée le chemin `cam_ID` via l'API de contrôle de MediaMTX, avec l'URL RTSP déchiffrée ;
