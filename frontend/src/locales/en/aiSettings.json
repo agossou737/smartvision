@@ -1,0 +1,145 @@
+{
+  "title": "[en] Configuration IA",
+  "title_camera": "[en] Configuration IA : {{name}}",
+  "intro": {
+    "global": "[en] Ces réglages s'appliquent à toutes les caméras qui n'ont pas de réglage propre.",
+    "camera": "[en] Ces réglages remplacent les réglages globaux pour cette caméra uniquement."
+  },
+  "scope": "[en] Portée",
+  "scope_global": "[en] Réglages globaux",
+  "scope_camera": "[en] Caméra {{id}}",
+  "readonly": {
+    "global": "[en] Seul un super administrateur modifie les réglages globaux.",
+    "camera": "[en] Seul un administrateur modifie les réglages d'une caméra."
+  },
+  "current": "[en] Version {{version}}, {{source}}.",
+  "current_default": "[en] Aucune version enregistrée : le moteur applique ses valeurs par défaut.",
+  "source": {
+    "camera": "[en] réglage propre à la caméra",
+    "global": "[en] réglage global",
+    "default": "[en] valeurs par défaut"
+  },
+  "save": "[en] Enregistrer la configuration",
+  "saved": "[en] Configuration enregistrée (version {{version}}).",
+  "groups": {
+    "detection": "[en] Détection",
+    "behavior": "[en] Comportement",
+    "display": "[en] Affichage"
+  },
+  "models": {
+    "yolo11n": "[en] YOLO11 nano, le plus rapide",
+    "yolo11s": "[en] YOLO11 small, équilibré",
+    "yolo11m": "[en] YOLO11 medium, le plus précis"
+  },
+  "classes": {
+    "car": "[en] Voiture",
+    "motorcycle": "[en] Moto",
+    "bus": "[en] Bus",
+    "truck": "[en] Camion"
+  },
+  "fields": {
+    "model_name": {
+      "label": "[en] Modèle de détection",
+      "help": "[en] Un modèle plus précis demande plus de calcul."
+    },
+    "classes": {
+      "label": "[en] Types de véhicules détectés"
+    },
+    "show_confidence": {
+      "label": "[en] Afficher le score de confiance sur la vidéo"
+    },
+    "confidence": {
+      "label": "[en] Seuil de confiance",
+      "help": "[en] Entre 0 et 1. Une détection moins sûre est ignorée."
+    },
+    "image_size": {
+      "label": "[en] Taille d'image",
+      "help": "[en] En pixels, entre 320 et 1920, multiple de 32."
+    },
+    "analysis_fps": {
+      "label": "[en] Images analysées par seconde",
+      "help": "[en] Au plus 30."
+    },
+    "min_area_ratio": {
+      "label": "[en] Surface minimale d'un véhicule",
+      "help": "[en] Part de l'image, de 0 à moins de 1. 0 garde tout."
+    },
+    "lost_tolerance": {
+      "label": "[en] Tolérance de perte",
+      "help": "[en] Secondes avant d'oublier un véhicule perdu de vue, 60 au plus."
+    },
+    "min_observation": {
+      "label": "[en] Observation minimale",
+      "help": "[en] Secondes d'observation avant de juger un mouvement."
+    },
+    "window": {
+      "label": "[en] Fenêtre d'analyse",
+      "help": "[en] Secondes de trajectoire prises en compte."
+    },
+    "move_speed": {
+      "label": "[en] Vitesse de déplacement",
+      "help": "[en] En hauteurs de véhicule par seconde, au-dessus de laquelle il roule."
+    },
+    "still_speed": {
+      "label": "[en] Vitesse d'immobilité",
+      "help": "[en] En hauteurs de véhicule par seconde, en dessous de laquelle il est à l'arrêt."
+    },
+    "still_radius": {
+      "label": "[en] Rayon d'immobilité",
+      "help": "[en] En hauteurs de véhicule, déplacement toléré à l'arrêt."
+    },
+    "move_confirm": {
+      "label": "[en] Confirmation du départ",
+      "help": "[en] Secondes de mouvement avant de déclarer un départ."
+    },
+    "stop_confirm": {
+      "label": "[en] Confirmation de l'arrêt",
+      "help": "[en] Secondes d'immobilité avant de déclarer un arrêt."
+    },
+    "park_time": {
+      "label": "[en] Durée avant stationnement",
+      "help": "[en] Secondes d'arrêt hors zone avant de déclarer un stationnement."
+    },
+    "park_time_in_zone": {
+      "label": "[en] Durée avant stationnement en zone",
+      "help": "[en] Secondes d'arrêt dans une zone de stationnement."
+    },
+    "min_quality": {
+      "label": "[en] Qualité minimale du suivi",
+      "help": "[en] Entre 0 et 1. En dessous, l'état du véhicule n'est pas jugé."
+    },
+    "smoothing": {
+      "label": "[en] Lissage",
+      "help": "[en] Entre 0 et 1. Plus haut, les mesures varient moins vite."
+    },
+    "trace_length": {
+      "label": "[en] Longueur de la trace",
+      "help": "[en] Nombre de positions dessinées derrière un véhicule, de 0 à 300."
+    }
+  },
+  "errors": {
+    "number": "[en] Saisissez un nombre.",
+    "open_unit": "[en] Strictement entre 0 et 1.",
+    "image_size": "[en] Entre 320 et 1920, multiple de 32.",
+    "fps": "[en] Plus de 0 et au plus 30.",
+    "ratio": "[en] De 0 à moins de 1.",
+    "lost_tolerance": "[en] Plus de 0 et au plus 60 secondes.",
+    "positive": "[en] Doit être supérieur à 0.",
+    "non_negative": "[en] Doit être positif ou nul.",
+    "unit": "[en] Plus de 0 et au plus 1.",
+    "trace": "[en] Nombre entier de 0 à 300.",
+    "classes": "[en] Choisissez au moins un type de véhicule.",
+    "still_speed": "[en] Doit rester sous la vitesse de déplacement."
+  },
+  "history": {
+    "title": "[en] Versions précédentes",
+    "empty": "[en] Aucune version enregistrée pour cette caméra.",
+    "version": "[en] Version",
+    "date": "[en] Date",
+    "model": "[en] Modèle",
+    "confidence": "[en] Confiance",
+    "image_size": "[en] Taille d'image",
+    "fps": "[en] Images/s",
+    "current": "[en] (en vigueur)"
+  }
+}

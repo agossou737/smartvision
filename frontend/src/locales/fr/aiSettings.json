@@ -1,0 +1,87 @@
+{
+  "title": "Configuration IA",
+  "title_camera": "Configuration IA : {{name}}",
+  "intro": {
+    "global": "Ces réglages s'appliquent à toutes les caméras qui n'ont pas de réglage propre.",
+    "camera": "Ces réglages remplacent les réglages globaux pour cette caméra uniquement."
+  },
+  "scope": "Portée",
+  "scope_global": "Réglages globaux",
+  "scope_camera": "Caméra {{id}}",
+  "readonly": {
+    "global": "Seul un super administrateur modifie les réglages globaux.",
+    "camera": "Seul un administrateur modifie les réglages d'une caméra."
+  },
+  "current": "Version {{version}}, {{source}}.",
+  "current_default": "Aucune version enregistrée : le moteur applique ses valeurs par défaut.",
+  "source": {
+    "camera": "réglage propre à la caméra",
+    "global": "réglage global",
+    "default": "valeurs par défaut"
+  },
+  "save": "Enregistrer la configuration",
+  "saved": "Configuration enregistrée (version {{version}}).",
+  "groups": {
+    "detection": "Détection",
+    "behavior": "Comportement",
+    "display": "Affichage"
+  },
+  "models": {
+    "yolo11n": "YOLO11 nano, le plus rapide",
+    "yolo11s": "YOLO11 small, équilibré",
+    "yolo11m": "YOLO11 medium, le plus précis"
+  },
+  "classes": {
+    "car": "Voiture",
+    "motorcycle": "Moto",
+    "bus": "Bus",
+    "truck": "Camion"
+  },
+  "fields": {
+    "model_name": { "label": "Modèle de détection", "help": "Un modèle plus précis demande plus de calcul." },
+    "classes": { "label": "Types de véhicules détectés" },
+    "show_confidence": { "label": "Afficher le score de confiance sur la vidéo" },
+    "confidence": { "label": "Seuil de confiance", "help": "Entre 0 et 1. Une détection moins sûre est ignorée." },
+    "image_size": { "label": "Taille d'image", "help": "En pixels, entre 320 et 1920, multiple de 32." },
+    "analysis_fps": { "label": "Images analysées par seconde", "help": "Au plus 30." },
+    "min_area_ratio": { "label": "Surface minimale d'un véhicule", "help": "Part de l'image, de 0 à moins de 1. 0 garde tout." },
+    "lost_tolerance": { "label": "Tolérance de perte", "help": "Secondes avant d'oublier un véhicule perdu de vue, 60 au plus." },
+    "min_observation": { "label": "Observation minimale", "help": "Secondes d'observation avant de juger un mouvement." },
+    "window": { "label": "Fenêtre d'analyse", "help": "Secondes de trajectoire prises en compte." },
+    "move_speed": { "label": "Vitesse de déplacement", "help": "En hauteurs de véhicule par seconde, au-dessus de laquelle il roule." },
+    "still_speed": { "label": "Vitesse d'immobilité", "help": "En hauteurs de véhicule par seconde, en dessous de laquelle il est à l'arrêt." },
+    "still_radius": { "label": "Rayon d'immobilité", "help": "En hauteurs de véhicule, déplacement toléré à l'arrêt." },
+    "move_confirm": { "label": "Confirmation du départ", "help": "Secondes de mouvement avant de déclarer un départ." },
+    "stop_confirm": { "label": "Confirmation de l'arrêt", "help": "Secondes d'immobilité avant de déclarer un arrêt." },
+    "park_time": { "label": "Durée avant stationnement", "help": "Secondes d'arrêt hors zone avant de déclarer un stationnement." },
+    "park_time_in_zone": { "label": "Durée avant stationnement en zone", "help": "Secondes d'arrêt dans une zone de stationnement." },
+    "min_quality": { "label": "Qualité minimale du suivi", "help": "Entre 0 et 1. En dessous, l'état du véhicule n'est pas jugé." },
+    "smoothing": { "label": "Lissage", "help": "Entre 0 et 1. Plus haut, les mesures varient moins vite." },
+    "trace_length": { "label": "Longueur de la trace", "help": "Nombre de positions dessinées derrière un véhicule, de 0 à 300." }
+  },
+  "errors": {
+    "number": "Saisissez un nombre.",
+    "open_unit": "Strictement entre 0 et 1.",
+    "image_size": "Entre 320 et 1920, multiple de 32.",
+    "fps": "Plus de 0 et au plus 30.",
+    "ratio": "De 0 à moins de 1.",
+    "lost_tolerance": "Plus de 0 et au plus 60 secondes.",
+    "positive": "Doit être supérieur à 0.",
+    "non_negative": "Doit être positif ou nul.",
+    "unit": "Plus de 0 et au plus 1.",
+    "trace": "Nombre entier de 0 à 300.",
+    "classes": "Choisissez au moins un type de véhicule.",
+    "still_speed": "Doit rester sous la vitesse de déplacement."
+  },
+  "history": {
+    "title": "Versions précédentes",
+    "empty": "Aucune version enregistrée pour cette caméra.",
+    "version": "Version",
+    "date": "Date",
+    "model": "Modèle",
+    "confidence": "Confiance",
+    "image_size": "Taille d'image",
+    "fps": "Images/s",
+    "current": "(en vigueur)"
+  }
+}
