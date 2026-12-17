@@ -1,3 +1,55 @@
 {
-  "title": "Caméras"
+  "title": "Caméras",
+  "add": "Ajouter une caméra",
+  "caption": "Liste des caméras",
+  "loading": "Chargement des caméras...",
+  "columns": {
+    "code": "Code",
+    "name": "Nom",
+    "source": "Source",
+    "location": "Lieu",
+    "activation": "Activation",
+    "actions": "Actions"
+  },
+  "source_types": {
+    "RTSP": "Caméra IP (RTSP)",
+    "FILE": "Fichier vidéo",
+    "WEBCAM": "Webcam"
+  },
+  "enabled": "Active",
+  "disabled": "Désactivée",
+  "actions": {
+    "trigger": "Actions pour {{name}}",
+    "live": "Voir le direct",
+    "edit": "Modifier",
+    "disable": "Désactiver",
+    "enable": "Réactiver"
+  },
+  "disable_dialog": {
+    "title": "Désactiver la caméra {{name}} ?",
+    "text": "L'analyse et le direct de cette caméra s'arrêtent pour tous les utilisateurs. Vous pourrez la réactiver depuis cette liste.",
+    "confirm": "Désactiver",
+    "cancel": "Annuler"
+  },
+  "empty_writer": {
+    "title": "Aucune caméra",
+    "text": "Ajoutez une première caméra pour afficher son direct et lancer l'analyse."
+  },
+  "empty_reader": {
+    "title": "Aucune caméra ne vous est attribuée",
+    "text": "Demandez à un administrateur de vous donner accès aux caméras que vous devez surveiller."
+  },
+  "load_error": "La liste des caméras n'a pas pu être chargée.",
+  "pagination": {
+    "label": "Pagination de la liste des caméras",
+    "next": "Page suivante",
+    "first": "Revenir au début"
+  },
+  "toast": {
+    "disabled": "Caméra désactivée.",
+    "enabled": "Caméra réactivée.",
+    "disable_failed": "La caméra n'a pas pu être désactivée. Réessayez.",
+    "enable_failed": "La caméra n'a pas pu être réactivée. Réessayez.",
+    "not_found": "Caméra introuvable"
+  }
 }

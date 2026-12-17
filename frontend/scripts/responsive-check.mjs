@@ -49,6 +49,8 @@ for (const route of routes) {
         // overflow-x:auto box) is intended: the scroller itself stays within the viewport.
         const clippedByScroller = (el) => {
           for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            // an <svg> computes overflow:hidden by default but is never a scroller: skip it
+            if (!(a instanceof HTMLElement)) continue;
             const ox = getComputedStyle(a).overflowX;
             if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") {
               const ar = a.getBoundingClientRect();

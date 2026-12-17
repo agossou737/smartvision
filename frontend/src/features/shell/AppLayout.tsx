@@ -68,7 +68,8 @@ export function AppLayout() {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <SidebarInset>
+      {/* a flex item grows to its widest content otherwise, so a wide table would push the page sideways */}
+      <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger aria-label={t("shell.toggle_menu")} className="size-11 md:size-7" />
           {section && <p className="text-sm font-medium text-muted-foreground">{t(section.labelKey)}</p>}

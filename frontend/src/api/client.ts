@@ -47,3 +47,7 @@ const auth: Middleware = {
 // fetch is looked up per call so tests can stub it
 export const client = createClient<paths>({ baseUrl: import.meta.env.VITE_API_URL, fetch: (request) => fetch(request) });
 client.use(auth);
+
+/** Default TanStack Query retry: a 4xx answer will not change on retry, a network error or a 5xx may. */
+export const retryUnlessClientError = (failureCount: number, error: Error) =>
+  !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2;

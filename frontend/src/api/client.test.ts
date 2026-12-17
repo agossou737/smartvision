@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, client } from "./client";
+import { ApiError, client, retryUnlessClientError } from "./client";
 
 vi.mock("@/auth/keycloak", () => ({ getToken: async () => "token-1" }));
 
@@ -48,5 +48,18 @@ describe("client", () => {
   it("turns an error without a problem body into an ApiError carrying the status", async () => {
     vi.stubGlobal("fetch", respond(502, "<html>bad gateway</html>", "text/html"));
     await expect(client.GET("/api/v1/me")).rejects.toMatchObject({ status: 502, fieldErrors: {} });
+  });
+});
+
+describe("retryUnlessClientError", () => {
+  it("never retries a 4xx answer", () => {
+    expect(retryUnlessClientError(0, new ApiError(404, "Not Found", undefined, {}))).toBe(false);
+    expect(retryUnlessClientError(0, new ApiError(403, "Forbidden", undefined, {}))).toBe(false);
+  });
+
+  it("retries a network error or a 5xx answer twice", () => {
+    for (const error of [new TypeError("Failed to fetch"), new ApiError(503, "Service Unavailable", undefined, {})]) {
+      expect([0, 1, 2].map((count) => retryUnlessClientError(count, error))).toEqual([true, true, false]);
+    }
   });
 });
