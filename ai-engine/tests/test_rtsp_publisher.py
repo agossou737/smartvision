@@ -1,4 +1,7 @@
+import logging
+import socket
 import subprocess
+import time
 
 import cv2
 import numpy as np
@@ -62,13 +65,15 @@ def test_rejects_a_frame_of_another_size(tmp_path):
 
 
 class FakeStdin:
-    def __init__(self, broken):
+    def __init__(self, broken, error=BrokenPipeError, healthy_writes=0):
         self.broken = broken
+        self.error = error
+        self.healthy_writes = healthy_writes
         self.written = 0
 
     def write(self, data):
-        if self.broken:
-            raise BrokenPipeError
+        if self.broken and self.written >= self.healthy_writes:
+            raise self.error
         self.written += 1
 
     def close(self):
@@ -76,8 +81,8 @@ class FakeStdin:
 
 
 class FakeProcess:
-    def __init__(self, broken):
-        self.stdin = FakeStdin(broken)
+    def __init__(self, broken, **stdin_options):
+        self.stdin = FakeStdin(broken, **stdin_options)
 
     def wait(self, timeout=None):
         return 0
@@ -89,12 +94,15 @@ class FakeProcess:
 class FakeSpawn:
     """Each call starts a fake ffmpeg; the first one's pipe is broken when `break_first` is set."""
 
-    def __init__(self, break_first=False):
+    def __init__(self, break_first=False, break_all=False, **stdin_options):
         self.processes = []
         self.break_first = break_first
+        self.break_all = break_all
+        self.stdin_options = stdin_options
 
     def __call__(self, command, **kwargs):
-        process = FakeProcess(broken=self.break_first and not self.processes)
+        broken = self.break_all or (self.break_first and not self.processes)
+        process = FakeProcess(broken=broken, **self.stdin_options)
         self.processes.append(process)
         return process
 
@@ -127,3 +135,54 @@ def test_missing_ffmpeg_is_not_swallowed():
 
     with pytest.raises(FileNotFoundError):
         publisher.write(np.zeros((4, 4, 3), dtype=np.uint8))
+
+
+def test_command_for_rtsp_times_out_a_stalled_server():
+    command = ffmpeg_command("rtsp://127.0.0.1:8554/cam_1_ai", width=4, height=4, fps=10)
+
+    assert contains(command, "-timeout", "5000000")
+
+
+def test_backoff_grows_while_ffmpeg_keeps_failing_after_its_first_frame():
+    # ffmpeg opens its RTSP output only after reading a frame, so a dead server breaks the second write
+    spawn = FakeSpawn(break_all=True, healthy_writes=1)
+    now = [0.0]
+    attempts = []
+    publisher = FramePublisher(
+        "rtsp://127.0.0.1:8554/cam_1_ai", width=4, height=4, fps=10,
+        spawn=spawn, delays=lambda attempt: attempts.append(attempt) or 1, clock=lambda: now[0],
+    )
+    frame = np.zeros((4, 4, 3), dtype=np.uint8)
+
+    for t in (0.0, 0.1, 1.2, 1.3, 2.4, 2.5):
+        now[0] = t
+        publisher.write(frame)
+
+    assert attempts == [0, 1, 2]
+
+
+def test_a_reset_connection_restarts_ffmpeg_like_a_broken_pipe():
+    spawn = FakeSpawn(break_first=True, error=ConnectionResetError)
+    publisher = FramePublisher(
+        "rtsp://127.0.0.1:8554/cam_1_ai", width=4, height=4, fps=10, spawn=spawn, delays=lambda attempt: 0
+    )
+
+    publisher.write(np.zeros((4, 4, 3), dtype=np.uint8))
+    publisher.write(np.zeros((4, 4, 3), dtype=np.uint8))
+
+    assert len(spawn.processes) == 2
+
+
+def test_real_ffmpeg_gives_up_on_a_stalled_server(caplog):
+    caplog.set_level(logging.WARNING)
+    with socket.socket() as server:
+        server.bind(("127.0.0.1", 0))
+        server.listen()
+        publisher = FramePublisher(f"rtsp://127.0.0.1:{server.getsockname()[1]}/cam_1_ai", width=4, height=4, fps=10)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not caplog.records:
+            publisher.write(np.zeros((4, 4, 3), dtype=np.uint8))
+            time.sleep(0.1)
+        publisher.close()
+
+    assert any("stopped" in record.getMessage() for record in caplog.records)

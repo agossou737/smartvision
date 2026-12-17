@@ -9,6 +9,8 @@ from smart_vision_ai.video.camera_reader import backoff_delay, describe_source
 
 log = logging.getLogger(__name__)
 
+# ffmpeg that stays up this long had a working output, so its next failure starts the delays over.
+STABLE_RUN = 5.0
 ENCODER_OPTIONS = {
     "libx264": ["-preset", "veryfast", "-tune", "zerolatency"],
     "h264_nvenc": ["-preset", "p1", "-tune", "ll"],
@@ -16,7 +18,8 @@ ENCODER_OPTIONS = {
 
 
 def ffmpeg_command(target: str, *, width: int, height: int, fps: float, encoder: str = "libx264") -> list[str]:
-    output_format = ["-f", "rtsp", "-rtsp_transport", "tcp"] if target.startswith("rtsp://") else []
+    # -timeout makes ffmpeg exit when the server stops answering, instead of blocking our writes forever
+    output_format = ["-f", "rtsp", "-rtsp_transport", "tcp", "-timeout", "5000000"] if target.startswith("rtsp") else []
     return [
         "ffmpeg", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{width}x{height}", "-r", f"{fps:g}", "-i", "-",
@@ -49,6 +52,7 @@ class FramePublisher:
         self._process: subprocess.Popen | None = None
         self._attempt = 0
         self._retry_at = 0.0
+        self._started_at = 0.0
 
     def write(self, image: np.ndarray) -> None:
         if image.shape != self._shape:
@@ -58,16 +62,18 @@ class FramePublisher:
                 return  # frames are dropped while waiting: a live stream has no use for late ones
             # bufsize=0 surfaces a dead encoder on the write that hits it, not on a later flush
             self._process = self._spawn(self._command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, bufsize=0)
+            self._started_at = self._clock()
         try:
             self._process.stdin.write(image.tobytes())
-        except BrokenPipeError:
+        except OSError:
             self._stop_process()
+            # a fresh ffmpeg accepts its first frame before it even connects, so only a long run proves the output
+            if self._clock() - self._started_at >= STABLE_RUN:
+                self._attempt = 0
             delay = self._delays(self._attempt)
             self._attempt += 1
             self._retry_at = self._clock() + delay
             log.warning("publisher to %s stopped, retrying in %.0f s", self._label, delay)
-            return
-        self._attempt = 0
 
     def close(self) -> None:
         if self._process is not None:
