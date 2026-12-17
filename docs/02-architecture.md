@@ -418,10 +418,10 @@ Stockage des médias : le volume dépend de la conservation. Il faut compter env
 Écarts de la phase 8 avec la conception ci-dessus :
 
 - **Cadence du flux annoté** : `cam_ID_ai` ne contient que les images analysées, à la cadence d'analyse (10 images par seconde par défaut), et non la cadence native prévue en 1.4. Redessiner les dernières boîtes sur les images intermédiaires les décalerait des véhicules en mouvement. Le flux brut `cam_ID` reste disponible à la cadence native.
-- **Autorisation des lecteurs** : en développement, MediaMTX n'exige aucune authentification et n'écoute que sur `127.0.0.1`. La création des chemins par le backend et l'autorisation déléguée (`authMethod: http`) arrivent en phase 9 avec le frontend, son seul lecteur.
+- **Autorisation des lecteurs** : en développement, MediaMTX n'exige aucune authentification (levé en phase 9a) et n'écoute que sur `127.0.0.1`. La création des chemins par le backend et l'autorisation déléguée (`authMethod: http`) arrivent en phase 9 avec le frontend, son seul lecteur.
 - **Coupure de caméra** (limite connue, à traiter en phase 10 avant l'envoi des événements au backend) : pendant une coupure, le temps continue de courir. À la reprise, les véhicules perdus depuis plus de 3 s ferment leur session et leurs places émettent `PARKING_FREED`, puis `PARKING_OCCUPIED` une vingtaine de secondes plus tard, alors que rien n'a bougé. Il faudra traiter une coupure plus longue que la tolérance de perte comme une pause.
 
 Points de sécurité reportés :
 
-- **Phase 9** : authentification des lecteurs et des publieurs sur MediaMTX (`authMethod: http`) ; contrôle du schéma et de l'hôte des URL fournies par le backend ; identifiants RTSP hors de la ligne de commande de FFmpeg (visible par `ps`) et filtrage de sa sortie d'erreur.
-- **Phase 11** : image MediaMTX depuis Harbor, épinglée par empreinte ; protocoles inutiles désactivés (RTMP, HLS, SRT) ; configuration ICE réelle au lieu de `webrtcAdditionalHosts` ; NetworkPolicy limitant l'accès à MediaMTX au backend et à `ai-engine` ; TLS sur RTSP et WebRTC ; poids YOLO fournis hors ligne dans l'image.
+- **Phase 9** : contrôle du schéma et de l'hôte des URL fournies par le backend.
+- **Phase 11** : image MediaMTX depuis Harbor, épinglée par empreinte ; protocoles inutiles désactivés (RTMP, HLS, SRT) ; configuration ICE réelle au lieu de `webrtcAdditionalHosts` ; NetworkPolicy limitant l'accès à MediaMTX au backend et à `ai-engine` ; TLS sur RTSP et WebRTC ; poids YOLO fournis hors ligne dans l'image ; identifiants RTSP et secret de service hors de la ligne de commande de FFmpeg (visible par `ps`) et filtrage de sa sortie d'erreur.
