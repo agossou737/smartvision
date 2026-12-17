@@ -34,6 +34,8 @@ services:
     environment:
       # The browser on the host cannot reach the container IP that WebRTC advertises by default.
       MTX_WEBRTCADDITIONALHOSTS: 127.0.0.1
+      # Any web page could otherwise read or publish streams through WHEP/WHIP on 127.0.0.1 (default origin *).
+      MTX_WEBRTCALLOWORIGINS: http://127.0.0.1:8889
     ports:
       - "127.0.0.1:8554:8554"
       - "127.0.0.1:8889:8889"
