@@ -1,8 +1,11 @@
+import asyncio
 import base64
 import json
 import logging
+import os
 
 import httpx
+import pytest
 
 from app.core.crypto import encrypt_secret
 from app.models import Camera
@@ -16,6 +19,10 @@ PATH_BODY = {"source": RTSP_URL, "sourceOnDemand": True}
 
 def calls(fake) -> list[tuple[str, str]]:
     return [(request.method, request.url.path) for request in fake.requests]
+
+
+def service_for(settings, fake) -> MediaMtxClient:
+    return MediaMtxClient(settings.mediamtx_api_url, "smart-vision", MEDIAMTX_SECRET, transport=httpx.MockTransport(fake))
 
 
 async def test_an_enabled_rtsp_camera_gets_a_path_with_its_decrypted_url(client, login, mediamtx):
@@ -103,9 +110,8 @@ async def test_resync_removes_stale_paths_and_restores_missing_ones(settings, me
         return httpx.Response(200)
 
     mediamtx.reply = reply
-    service = MediaMtxClient(settings.mediamtx_api_url, "smart-vision", MEDIAMTX_SECRET, transport=httpx.MockTransport(mediamtx))
 
-    await service.resync_all(cameras, key)
+    await service_for(settings, mediamtx).resync_all(cameras, key)
 
     assert [call for call in calls(mediamtx) if not call[1].endswith("/list")] == [
         ("DELETE", "/v3/config/paths/delete/cam_4"),
@@ -130,9 +136,65 @@ async def test_startup_resyncs_the_existing_cameras(app, client, login, mediamtx
     mediamtx.requests.clear()
 
     async with app.router.lifespan_context(app):
-        pass
+        await app.state.mediamtx_resync
 
     assert calls(mediamtx) == [
         ("GET", "/v3/config/paths/list"),
         ("POST", f"/v3/config/paths/replace/cam_{camera_id}"),
     ]
+
+
+async def test_a_camera_that_fails_to_decrypt_does_not_stop_the_others(settings, mediamtx, caplog):
+    key = settings.encryption_key_bytes
+    cameras = [
+        Camera(id=1, source_type="RTSP", is_enabled=True, source_url_encrypted=encrypt_secret(RTSP_URL, os.urandom(32))),
+        Camera(id=2, source_type="RTSP", is_enabled=True, source_url_encrypted=encrypt_secret(RTSP_URL, key)),
+    ]
+
+    await service_for(settings, mediamtx).resync_all(cameras, key)
+
+    assert calls(mediamtx) == [("GET", "/v3/config/paths/list"), ("POST", "/v3/config/paths/replace/cam_2")]
+    assert "mediamtx sync of camera 1 failed (InvalidTag)" in caplog.text
+    assert "10.0.0.5" not in caplog.text
+
+
+@pytest.mark.parametrize("listing", [
+    httpx.Response(200, text="<html>not json</html>"),
+    httpx.Response(200, json={}),
+    httpx.Response(200, json={"pageCount": 1, "items": [{}]}),
+    httpx.Response(200, json={"pageCount": 1, "items": ["cam_1"]}),
+])
+async def test_a_malformed_listing_is_warned_like_a_failed_one(settings, mediamtx, caplog, listing):
+    mediamtx.reply = lambda request: listing
+    camera = Camera(id=1, source_type="RTSP", is_enabled=True, source_url_encrypted=encrypt_secret(RTSP_URL, settings.encryption_key_bytes))
+
+    await service_for(settings, mediamtx).resync_all([camera], settings.encryption_key_bytes)
+
+    assert calls(mediamtx) == [("GET", "/v3/config/paths/list")]
+    assert "mediamtx resync failed (" in caplog.text
+
+
+async def test_a_failing_startup_resync_is_logged_and_the_client_still_closes(app, mediamtx, caplog):
+    def broken(request):
+        raise RuntimeError("unexpected")
+
+    mediamtx.reply = broken
+
+    async with app.router.lifespan_context(app):
+        await app.state.mediamtx_resync
+
+    assert "mediamtx startup resync failed (RuntimeError)" in caplog.text
+    assert app.state.mediamtx._http.is_closed
+
+
+async def test_shutdown_does_not_wait_for_a_hanging_resync(app, mediamtx):
+    async def hang(request):
+        await asyncio.Event().wait()
+
+    mediamtx.reply = hang
+
+    async with asyncio.timeout(2):
+        async with app.router.lifespan_context(app):
+            await asyncio.sleep(0.05)
+
+    assert app.state.mediamtx._http.is_closed

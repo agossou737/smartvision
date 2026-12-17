@@ -2,6 +2,7 @@ import logging
 import re
 
 import httpx
+from cryptography.exceptions import InvalidTag
 
 from app.core.crypto import decrypt_secret
 from app.models import Camera
@@ -23,14 +24,15 @@ class MediaMtxClient:
     async def sync_camera(self, camera: Camera, encryption_key: bytes) -> None:
         try:
             await self._sync(camera, encryption_key)
-        except httpx.HTTPError as error:
+        except (httpx.HTTPError, InvalidTag) as error:
             # Never the URL: it carries the camera's credentials.
             logger.warning("mediamtx sync of camera %s failed (%s)", camera.id, type(error).__name__)
 
     async def resync_all(self, cameras: list[Camera], encryption_key: bytes) -> None:
         try:
             configured = await self._configured_ids()
-        except httpx.HTTPError as error:
+        # ValueError, KeyError, TypeError: a listing body that is not the JSON shape MediaMTX documents.
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             logger.warning("mediamtx resync failed (%s)", type(error).__name__)
             return
         wanted = {camera.id for camera in cameras if _has_path(camera)}

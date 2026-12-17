@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 import httpx
@@ -18,19 +19,29 @@ from app.websocket import route as websocket
 from app.websocket.hub import Hub
 
 
+logger = logging.getLogger(__name__)
+
+
 async def resync_cameras(app: FastAPI) -> None:
-    async with app.state.session_factory() as session:
-        cameras = list(await session.scalars(select(Camera)))
-    await app.state.mediamtx.resync_all(cameras, app.state.settings.encryption_key_bytes)
+    try:
+        async with app.state.session_factory() as session:
+            cameras = list(await session.scalars(select(Camera)))
+        await app.state.mediamtx.resync_all(cameras, app.state.settings.encryption_key_bytes)
+    # Broad on purpose: a background task has no caller, so an unlogged failure would vanish.
+    except Exception as error:
+        logger.warning("mediamtx startup resync failed (%s)", type(error).__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Not awaited here: MediaMTX checks our credentials against this API, which only listens once startup ends.
-    resync = asyncio.create_task(resync_cameras(app))
-    yield
-    await resync
-    await app.state.mediamtx.aclose()
+    app.state.mediamtx_resync = asyncio.create_task(resync_cameras(app))
+    try:
+        yield
+    finally:
+        app.state.mediamtx_resync.cancel()
+        await asyncio.wait([app.state.mediamtx_resync])
+        await app.state.mediamtx.aclose()
 
 
 def create_app(settings: Settings | None = None, *, mediamtx_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
