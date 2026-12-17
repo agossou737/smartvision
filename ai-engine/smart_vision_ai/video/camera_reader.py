@@ -76,11 +76,24 @@ def describe_source(url: str) -> str:
     return f"{parts.hostname or ''}{port}{parts.path}"
 
 
+def require_rtsp(url: str) -> None:
+    """Live sources and targets are RTSP only: ffmpeg and OpenCV would otherwise read or write local files and other hosts."""
+    if urlsplit(url).scheme not in ("rtsp", "rtsps"):
+        raise ValueError(f"expected an rtsp:// or rtsps:// URL, got {describe_source(url)!r}")
+
+
+def open_rtsp(url: str) -> cv2.VideoCapture:
+    # FFmpeg only: other OpenCV backends print the full URL, credentials included, when they fail to open it.
+    return cv2.VideoCapture(
+        url, cv2.CAP_FFMPEG, [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000]
+    )
+
+
 def read_live(
     source: str,
     *,
     analysis_fps: float,
-    open_capture: Callable[[str], Any] = cv2.VideoCapture,
+    open_capture: Callable[[str], Any] = open_rtsp,
     delays: Callable[[int], float] = backoff_delay,
     clock: Callable[[], float] = time.time,
 ) -> Iterator[Frame]:
@@ -90,6 +103,7 @@ def read_live(
     """
     if analysis_fps <= 0:
         raise ValueError(f"analysis_fps must be positive, got {analysis_fps}")
+    require_rtsp(source)
 
     reader = _LatestFrameReader(source, open_capture, delays, clock)
     reader.thread.start()
@@ -134,9 +148,10 @@ class _LatestFrameReader:
         label = describe_source(self.source)
         index = attempt = 0
         while not self.stop.is_set():
-            capture = self.open_capture(self.source)
+            capture = None
             connected = False
             try:
+                capture = self.open_capture(self.source)
                 while capture.isOpened() and not self.stop.is_set():
                     ok, image = capture.read()
                     if not ok:
@@ -149,11 +164,15 @@ class _LatestFrameReader:
                         self.latest = Frame(index=index, timestamp=self.clock(), image=image)
                         self.changed.notify_all()
                     index += 1
+            except Exception as error:  # a crashing decoder must not end the reader for good
+                log.warning("capture of %s failed (%s)", label, type(error).__name__)
             finally:
-                capture.release()
+                if capture is not None:
+                    capture.release()
             if self.stop.is_set():
                 return
             delay = self.delays(attempt)
             log.warning("lost %s, retrying in %.0f s", label, delay)
             attempt += 1
             self.stop.wait(delay)
+

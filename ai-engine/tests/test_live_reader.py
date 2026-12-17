@@ -1,11 +1,14 @@
 import itertools
 import logging
+import socket
 import threading
 import time
 
 import numpy as np
 
-from smart_vision_ai.video.camera_reader import backoff_delay, describe_source, read_live
+import pytest
+
+from smart_vision_ai.video.camera_reader import backoff_delay, describe_source, open_rtsp, read_live
 
 
 def image(value: int) -> np.ndarray:
@@ -117,3 +120,41 @@ def test_closing_the_generator_releases_the_capture():
 
     assert capture.released
     assert not any(thread.name == "live-reader" for thread in threading.enumerate())
+
+
+class RaisingCapture(FakeCapture):
+    def read(self):
+        raise RuntimeError("decoder crashed")
+
+
+def test_survives_a_capture_that_raises():
+    factory = Factory(RaisingCapture())
+    frames = read_live("rtsp://cam/s", analysis_fps=100, open_capture=factory, delays=lambda attempt: 0)
+    next(frames)
+    frames.close()
+
+    assert len(factory.opened) >= 2
+
+
+def test_rejects_a_source_that_is_not_rtsp():
+    with pytest.raises(ValueError, match="rtsp"):
+        next(read_live("/etc/passwd", analysis_fps=10))
+
+
+def test_real_capture_does_not_print_credentials(capfd):
+    open_rtsp("rtsp://user:s3cret@127.0.0.1:1/cam").release()
+
+    output = capfd.readouterr()
+    assert "s3cret" not in output.out + output.err
+
+
+def test_real_capture_gives_up_on_a_stalled_server():
+    with socket.socket() as server:
+        server.bind(("127.0.0.1", 0))
+        server.listen()
+        start = time.monotonic()
+        capture = open_rtsp(f"rtsp://127.0.0.1:{server.getsockname()[1]}/cam")
+        elapsed = time.monotonic() - start
+
+    assert not capture.isOpened()
+    assert elapsed < 10
