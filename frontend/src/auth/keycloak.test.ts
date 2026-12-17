@@ -7,6 +7,7 @@ const kc = vi.hoisted(() => ({
   clearToken: vi.fn(),
   token: "token-1",
   loginRequired: true,
+  onAuthLogout: (): void => {},
 }));
 vi.mock("keycloak-js", () => ({
   default: vi.fn(function () {
@@ -38,17 +39,29 @@ describe("getToken", () => {
     expect(kc.updateToken).toHaveBeenCalledWith(30);
   });
 
-  it("reports the expired session once and stops refreshing", async () => {
-    kc.updateToken.mockRejectedValue(new Error("refresh refused"));
+  it("reports the expired session once and stops refreshing when keycloak drops the session", async () => {
+    // keycloak-js clears the token on a 400 refresh (session ended), which calls onAuthLogout
+    kc.updateToken.mockImplementation(async () => {
+      kc.onAuthLogout();
+      throw new Error("refresh refused");
+    });
     await initAuth();
     const listener = vi.fn();
     const unsubscribe = sessionExpired.subscribe(listener);
     await expect(Promise.all([getToken(), getToken()])).rejects.toThrow();
     await expect(getToken()).rejects.toThrow();
     expect(kc.updateToken).toHaveBeenCalledTimes(1);
-    expect(kc.clearToken).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(sessionExpired.get()).toBe(true);
     unsubscribe();
+  });
+
+  it("keeps the session on a transient Keycloak failure and retries on the next request", async () => {
+    kc.updateToken.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(true);
+    await initAuth();
+    await expect(getToken()).rejects.toThrow("network");
+    expect(sessionExpired.get()).toBe(false);
+    expect(await getToken()).toBe("token-1");
+    expect(kc.updateToken).toHaveBeenCalledTimes(2);
   });
 });

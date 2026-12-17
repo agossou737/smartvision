@@ -24,7 +24,13 @@ export async function initAuth(): Promise<Keycloak> {
   });
   await kc.init({ onLoad: "login-required", pkceMethod: "S256", checkLoginIframe: false });
   // keycloak-js would jump to the login page on a refused refresh; ECR-002 shows "Session expirée" first
+  // only the Playwright expired spec covers this line: the Vitest tests mock keycloak-js
   kc.loginRequired = false;
+  // keycloak-js drops the token (and calls this) only when the Keycloak session has ended, not on a network error
+  kc.onAuthLogout = () => {
+    expired = true;
+    listeners.forEach((listener) => listener());
+  };
   keycloak = kc;
   expired = false;
   refresh = undefined;
@@ -39,12 +45,6 @@ export function getToken(): Promise<string> {
     .then(() => {
       if (!kc.token) throw new Error("no access token after refresh");
       return kc.token;
-    })
-    .catch((error: unknown) => {
-      expired = true;
-      void kc.clearToken();
-      listeners.forEach((listener) => listener());
-      throw error;
     })
     .finally(() => {
       refresh = undefined;

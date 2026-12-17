@@ -6,12 +6,13 @@ import { SessionGate } from "./SessionGate";
 const kc = vi.hoisted(() => ({
   init: vi.fn(),
   updateToken: vi.fn(),
-  clearToken: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
+  clearToken: vi.fn(),
   token: "token-1",
   tokenParsed: { preferred_username: "kagbo" },
   loginRequired: true,
+  onAuthLogout: (): void => {},
 }));
 vi.mock("keycloak-js", () => ({
   default: vi.fn(function () {
@@ -80,10 +81,21 @@ describe("SessionGate", () => {
 
   it("says the session expired when getToken fails", async () => {
     respond(200, { username: "kagbo", display_name: null, roles: ["OPERATOR"], camera_ids: [] });
-    kc.updateToken.mockRejectedValue(new Error("refresh refused"));
+    kc.updateToken.mockImplementation(async () => {
+      kc.onAuthLogout();
+      throw new Error("refresh refused");
+    });
     renderGate();
     expect(await screen.findByRole("heading", { level: 1, name: "Votre session a expiré" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Se reconnecter" })).toBeDefined();
+  });
+
+  it("does not expire the session when Keycloak fails transiently", async () => {
+    respond(200, { username: "kagbo", display_name: null, roles: ["OPERATOR"], camera_ids: [] });
+    kc.updateToken.mockRejectedValue(new Error("network"));
+    renderGate();
+    expect(await screen.findByRole("heading", { level: 1, name: "Smart Vision ne répond pas" })).toBeDefined();
+    expect(screen.queryByText("Votre session a expiré")).toBeNull();
   });
 
   it("shows the application once the session is valid", async () => {
