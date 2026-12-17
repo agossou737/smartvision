@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { CameraFormPage } from "@/features/cameras/CameraFormPage";
 import { CameraListPage } from "@/features/cameras/CameraListPage";
 import { AppLayout } from "@/features/shell/AppLayout";
 import { NotFoundPage } from "@/features/shell/NotFoundPage";
@@ -13,6 +14,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/cameras" replace /> },
       { path: "cameras", element: <CameraListPage />, errorElement: <RouteErrorBoundary /> },
+      { path: "cameras/new", element: <CameraFormPage />, errorElement: <RouteErrorBoundary /> },
+      { path: "cameras/:id/edit", element: <CameraFormPage />, errorElement: <RouteErrorBoundary /> },
       { path: "*", element: <NotFoundPage />, errorElement: <RouteErrorBoundary /> },
     ],
   },

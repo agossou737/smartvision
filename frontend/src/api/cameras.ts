@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
-import { toCameraRow } from "./mappers";
+import { toCameraForm, toCameraRow } from "./mappers";
+import type { components } from "./schema";
 
 export const cameraKeys = {
   lists: () => ["cameras", "list"],
@@ -24,3 +25,23 @@ export const disableCamera = (id: number) => client.DELETE("/api/v1/cameras/{cam
 
 export const enableCamera = (id: number) =>
   client.PATCH("/api/v1/cameras/{camera_id}", { params: { path: { camera_id: id } }, body: { is_enabled: true } });
+
+export const cameraDetailQuery = (id: number) =>
+  queryOptions({
+    queryKey: cameraKeys.detail(id),
+    queryFn: async () => {
+      const { data } = await client.GET("/api/v1/cameras/{camera_id}", { params: { path: { camera_id: id } } });
+      if (!data) throw new Error("GET /api/v1/cameras/{camera_id} returned no body");
+      return toCameraForm(data);
+    },
+  });
+
+export async function createCamera(body: components["schemas"]["CameraCreate"]) {
+  const { data } = await client.POST("/api/v1/cameras", { body });
+  if (!data) throw new Error("POST /api/v1/cameras returned no body");
+  return data.id;
+}
+
+export async function updateCamera(id: number, body: components["schemas"]["CameraUpdate"]) {
+  await client.PATCH("/api/v1/cameras/{camera_id}", { params: { path: { camera_id: id } }, body });
+}

@@ -57,3 +57,89 @@ export function toCameraRow(camera: components["schemas"]["CameraRead"]): Camera
     isEnabled: camera.is_enabled,
   };
 }
+
+export const sourceTypes = z.enum(["RTSP", "FILE", "WEBCAM"]);
+export type SourceType = z.infer<typeof sourceTypes>;
+
+/** What the camera form holds: every input as typed, `source_type` empty until chosen. */
+export type CameraFormValues = {
+  code: string;
+  name: string;
+  location: string;
+  description: string;
+  source_type: SourceType | "";
+  source_url: string;
+  camera_type: string;
+  width: string;
+  height: string;
+  fps: string;
+};
+
+/** The validated form, in API values: empty optional fields are null, an empty URL on edit keeps the stored one. */
+export type CameraDraft = {
+  code: string;
+  name: string;
+  location: string | null;
+  description: string | null;
+  source_type: SourceType;
+  source_url: string;
+  camera_type: string | null;
+  width: number | null;
+  height: number | null;
+  fps: number | null;
+};
+
+export type CameraEditView = {
+  id: number;
+  code: string;
+  name: string;
+  sourceType: SourceType;
+  sourceLabel: string;
+  host: string | null;
+  values: CameraFormValues;
+};
+
+// The URL field starts empty: the API never returns the address and the form never shows it (RM-007).
+export function toCameraForm(camera: components["schemas"]["CameraRead"]): CameraEditView {
+  const sourceType = sourceTypes.parse(camera.source_type);
+  const text = (value: string | number | null) => (value === null ? "" : String(value));
+  return {
+    id: camera.id,
+    code: camera.code,
+    name: camera.name,
+    sourceType,
+    sourceLabel: i18n.t(`cameras.source_types.${sourceType}`),
+    host: camera.host,
+    values: {
+      code: camera.code,
+      name: camera.name,
+      location: text(camera.location),
+      description: text(camera.description),
+      source_type: sourceType,
+      source_url: "",
+      camera_type: text(camera.camera_type),
+      width: text(camera.width),
+      height: text(camera.height),
+      // the API sends the decimal as "25.00"
+      fps: camera.fps === null ? "" : String(Number(camera.fps)),
+    },
+  };
+}
+
+/** PATCH body: the fields the user changed, never the code (read-only after creation, RM-004), a URL only when typed (RM-007). */
+export function toCameraUpdate(
+  draft: CameraDraft,
+  changed: Partial<Record<keyof CameraDraft, boolean>>,
+): components["schemas"]["CameraUpdate"] {
+  return {
+    ...(changed.name && { name: draft.name }),
+    ...(changed.location && { location: draft.location }),
+    ...(changed.description && { description: draft.description }),
+    ...(changed.source_type && { source_type: draft.source_type }),
+    ...(draft.source_url !== "" && { source_url: draft.source_url }),
+    ...(changed.camera_type && { camera_type: draft.camera_type }),
+    ...(changed.width && { width: draft.width }),
+    ...(changed.height && { height: draft.height }),
+    ...(changed.fps && { fps: draft.fps }),
+  };
+}

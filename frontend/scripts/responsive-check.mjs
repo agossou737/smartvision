@@ -73,6 +73,8 @@ for (const route of routes) {
         const smallTargets = [];
         if (window.innerWidth <= mobileMax) {
           for (const el of document.querySelectorAll("a,button,[role=button],input,select")) {
+            // hidden from assistive technology and out of the tab order (the native select a Radix Select adds in a form): no target
+            if (el.closest("[aria-hidden=true]") && el.tabIndex < 0) continue;
             const r = el.getBoundingClientRect();
             if (r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44))
               smallTargets.push({ sel: sel(el), w: Math.round(r.width), h: Math.round(r.height) });

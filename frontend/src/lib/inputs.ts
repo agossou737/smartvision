@@ -8,7 +8,7 @@
 
 export type FieldAttrs = {
   type?: "text" | "email" | "file";
-  inputMode?: "text" | "numeric" | "tel" | "email";
+  inputMode?: "text" | "numeric" | "tel" | "email" | "url" | "decimal";
   pattern?: string;
   autoComplete?: string;
   spellCheck?: boolean;
@@ -29,6 +29,15 @@ export const sanitize = {
   email: (v: string) => v.trim().toLowerCase(),
   personName: (v: string) => v.replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s{2,}/g, " "),
   rccm: (v: string) => v.toUpperCase().replace(/[^A-Z0-9 /-]/g, "").slice(0, 30),
+  // Project types of Smart Vision (docs/architecture/ui.md, ECR-004).
+  cameraCode: (v: string) => v.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40),
+  // applied on blur, not on change: trimming while typing would eat the space before the next word of a file path
+  sourceUrl: (v: string) => v.trim(),
+  integer: (v: string) => digits(v, 5),
+  decimal: (v: string) => {
+    const [whole, ...fraction] = v.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".");
+    return (fraction.length ? `${whole}.${fraction.join("")}` : whole).slice(0, 6);
+  },
 };
 
 export const fieldAttrs: Record<keyof typeof sanitize | "file", FieldAttrs> = {
@@ -42,6 +51,10 @@ export const fieldAttrs: Record<keyof typeof sanitize | "file", FieldAttrs> = {
   email: { type: "email", inputMode: "email", autoComplete: "email", spellCheck: false, autoCapitalize: "off" },
   personName: { inputMode: "text", autoComplete: "name", autoCapitalize: "words", spellCheck: false },
   rccm: { inputMode: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false },
+  cameraCode: { inputMode: "text", autoComplete: "off", autoCapitalize: "off", spellCheck: false },
+  sourceUrl: { inputMode: "url", autoComplete: "off", autoCapitalize: "off", spellCheck: false },
+  integer: { inputMode: "numeric", pattern: "[0-9]*", autoComplete: "off" },
+  decimal: { inputMode: "decimal", autoComplete: "off" },
   file: { type: "file", accept: "application/pdf,image/jpeg,image/png" },
 };
 
@@ -57,6 +70,7 @@ const blockChars = (forbidden: RegExp) => (e: BeforeInput) => {
 export const guard = {
   npi: blockChars(/\D/), ifu: blockChars(/\D/), phone: blockChars(/\D/), day: blockChars(/\D/), month: blockChars(/\D/), year: blockChars(/\D/), amount: blockChars(/\D/),
   personName: blockChars(/[^\p{L}\p{M}' -]/u), rccm: blockChars(/[^A-Za-z0-9 /-]/),
+  cameraCode: blockChars(/[^A-Za-z0-9_-]/), integer: blockChars(/\D/), decimal: blockChars(/[^\d.,]/),
 };
 
 export const formatPhone = (v: string) => sanitize.phone(v).replace(/(\d{2})(?=\d)/g, "$1 ").trim();

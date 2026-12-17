@@ -51,5 +51,111 @@
     "disable_failed": "[en] La caméra n'a pas pu être désactivée. Réessayez.",
     "enable_failed": "[en] La caméra n'a pas pu être réactivée. Réessayez.",
     "not_found": "[en] Caméra introuvable"
+  },
+  "form": {
+    "create_title": "[en] Ajouter une caméra",
+    "edit_title": "[en] Modifier la caméra {{name}}",
+    "edit_title_loading": "[en] Modifier la caméra",
+    "loading": "[en] Chargement de la caméra...",
+    "load_error": "[en] La caméra n'a pas pu être chargée.",
+    "save": "[en] Enregistrer",
+    "saving": "[en] Enregistrement...",
+    "cancel": "[en] Annuler",
+    "show": "[en] Afficher",
+    "hide": "[en] Masquer",
+    "back": "[en] Retour aux caméras",
+    "groups": {
+      "identification": "[en] Identification",
+      "source": "[en] Source vidéo",
+      "technical": "[en] Caractéristiques techniques (facultatif)"
+    },
+    "source_notice": "[en] L'adresse de la source peut contenir un identifiant et un mot de passe. Elle est chiffrée et n'est jamais réaffichée : seul l'hôte reste visible.",
+    "current_source": "[en] Source actuelle :",
+    "address_hidden": "[en] adresse non affichée",
+    "fields": {
+      "code": {
+        "label": "[en] Code",
+        "help": "[en] Identifiant court et unique, par exemple PARKING-NORD-01. Lettres sans accent, chiffres, tirets et tirets bas.",
+        "read_only": "[en] Le code ne peut plus être modifié."
+      },
+      "name": {
+        "label": "[en] Nom",
+        "help": "[en] Nom affiché aux opérateurs, par exemple Parking nord, entrée."
+      },
+      "location": {
+        "label": "[en] Lieu (facultatif)",
+        "help": "[en] Bâtiment, niveau ou repère sur site."
+      },
+      "description": {
+        "label": "[en] Description (facultatif)",
+        "help": "[en] Ce que la caméra filme et toute information utile aux opérateurs."
+      },
+      "source_type": {
+        "label": "[en] Type de source",
+        "placeholder": "[en] Choisissez un type"
+      },
+      "source_url": {
+        "label": "[en] Adresse de la source",
+        "label_edit": "[en] Nouvelle adresse de la source (facultatif)",
+        "label_edit_required": "[en] Nouvelle adresse de la source",
+        "help": {
+          "RTSP": "[en] Par exemple rtsp://192.168.1.20:554/flux1, avec identifiant et mot de passe si la caméra les exige.",
+          "FILE": "[en] Chemin du fichier MP4 sur le serveur d'analyse, par exemple /data/videos/parking.mp4.",
+          "WEBCAM": "[en] Numéro ou chemin du périphérique, par exemple 0 ou /dev/video0."
+        },
+        "help_keep": "[en] Laissez vide pour conserver l'adresse actuelle."
+      },
+      "camera_type": {
+        "label": "[en] Modèle ou type (facultatif)",
+        "help": "[en] Par exemple dôme, bullet, PTZ."
+      },
+      "width": {
+        "label": "[en] Largeur en pixels (facultatif)",
+        "help": "[en] Par exemple 1920."
+      },
+      "height": {
+        "label": "[en] Hauteur en pixels (facultatif)",
+        "help": "[en] Par exemple 1080."
+      },
+      "fps": {
+        "label": "[en] Cadence de la source en images par seconde (facultatif)",
+        "help": "[en] Cadence d'origine de la caméra, par exemple 25."
+      }
+    },
+    "errors": {
+      "code_required": "[en] Saisissez le code de la caméra.",
+      "code_format": "[en] Le code ne peut contenir que des lettres sans accent, des chiffres, des tirets et des tirets bas.",
+      "code_taken": "[en] Ce code est déjà utilisé par une autre caméra.",
+      "name_required": "[en] Saisissez le nom de la caméra.",
+      "name_too_long": "[en] Le nom ne doit pas dépasser 120 caractères.",
+      "location_too_long": "[en] Le lieu ne doit pas dépasser 200 caractères.",
+      "description_too_long": "[en] La description ne doit pas dépasser 2 000 caractères.",
+      "source_type_required": "[en] Choisissez le type de source.",
+      "url_required": "[en] Saisissez l'adresse de la source.",
+      "url_required_on_type_change": "[en] Saisissez la nouvelle adresse : elle est obligatoire quand le type de source change.",
+      "url_rtsp": "[en] L'adresse doit commencer par rtsp:// ou rtsps:// et contenir un hôte, par exemple rtsp://192.168.1.20:554/flux1.",
+      "url_port": "[en] Le port de l'adresse n'est pas valide : indiquez un nombre entre 1 et 65535.",
+      "url_too_long": "[en] L'adresse ne doit pas dépasser 2 000 caractères.",
+      "camera_type_too_long": "[en] Le type ne doit pas dépasser 60 caractères.",
+      "positive_integer": "[en] Saisissez un nombre entier supérieur à 0.",
+      "fps_range": "[en] Saisissez une cadence supérieure à 0 et au plus égale à 240."
+    },
+    "alerts": {
+      "save_failed": "[en] L'enregistrement a échoué. Vérifiez les champs puis réessayez.",
+      "forbidden": "[en] Votre rôle ne permet pas de modifier cette caméra.",
+      "server_unreachable": "[en] Le serveur ne répond pas. Vos saisies sont conservées ; réessayez dans un instant."
+    },
+    "reader": {
+      "title": "[en] Action réservée aux administrateurs",
+      "text": "[en] Votre rôle permet de consulter les caméras, pas de les modifier."
+    },
+    "not_found": {
+      "title": "[en] Caméra introuvable",
+      "text": "[en] Cette caméra n'existe pas ou ne vous est pas attribuée."
+    },
+    "toast": {
+      "created": "[en] Caméra créée.",
+      "updated": "[en] Modifications enregistrées."
+    }
   }
 }

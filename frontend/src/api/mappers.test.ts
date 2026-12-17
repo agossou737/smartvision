@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCameraRow, toMe } from "./mappers";
+import { type CameraDraft, toCameraForm, toCameraRow, toCameraUpdate, toMe } from "./mappers";
 
 const payload = (roles: string[], display_name: string | null = "Awa Dossou") => ({
   username: "adossou",
@@ -87,5 +87,64 @@ describe("toCameraRow", () => {
     ["WEBCAM", "Webcam"],
   ])("labels a %s source", (source_type, label) => {
     expect(toCameraRow({ ...camera, source_type, host: null }).sourceLabel).toBe(label);
+  });
+});
+
+describe("toCameraForm", () => {
+  it("fills the form from the camera, the URL field empty and the host kept as context (RM-007)", () => {
+    const leaky = { ...camera, width: 1920, height: null, fps: "25.00", source_url: "rtsp://viewer:s3cret@cam.test.invalid/stream" };
+    const form = toCameraForm(leaky);
+    expect(form).toEqual({
+      id: 7,
+      code: "CAM-N01",
+      name: "Entrée nord",
+      sourceType: "RTSP",
+      sourceLabel: "Caméra IP (RTSP)",
+      host: "cam.test.invalid:554",
+      values: {
+        code: "CAM-N01",
+        name: "Entrée nord",
+        location: "Portail nord",
+        description: "",
+        source_type: "RTSP",
+        source_url: "",
+        camera_type: "",
+        width: "1920",
+        height: "",
+        fps: "25",
+      },
+    });
+    expect(JSON.stringify(form)).not.toContain("s3cret");
+  });
+});
+
+describe("toCameraUpdate", () => {
+  const draft: CameraDraft = {
+    code: "CAM-N01",
+    name: "Entrée nord, portail",
+    location: null,
+    description: null,
+    source_type: "RTSP",
+    source_url: "",
+    camera_type: null,
+    width: null,
+    height: 1080,
+    fps: null,
+  };
+
+  it("sends only the changed fields, never the code, and no source_url when the URL is empty", () => {
+    expect(toCameraUpdate(draft, { code: true, name: true, height: true })).toEqual({ name: "Entrée nord, portail", height: 1080 });
+  });
+
+  it("sends null for an optional field the user emptied", () => {
+    expect(toCameraUpdate(draft, { location: true, width: true })).toEqual({ location: null, width: null });
+  });
+
+  it("sends a new URL, with the new type when the type changed", () => {
+    const changed: CameraDraft = { ...draft, source_type: "FILE", source_url: "/srv/test-videos/quai.mp4" };
+    expect(toCameraUpdate(changed, { source_type: true, source_url: true })).toEqual({
+      source_type: "FILE",
+      source_url: "/srv/test-videos/quai.mp4",
+    });
   });
 });
