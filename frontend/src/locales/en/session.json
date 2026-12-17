@@ -1,0 +1,13 @@
+{
+  "connecting": "[en] Connexion à Smart Vision...",
+  "auth_unreachable_title": "[en] Le service de connexion ne répond pas",
+  "auth_unreachable_text": "[en] Smart Vision ne peut pas joindre le service d'authentification. Réessayez dans un instant ; si le problème persiste, prévenez l'équipe d'exploitation.",
+  "api_unreachable_title": "[en] Smart Vision ne répond pas",
+  "api_unreachable_text": "[en] Le serveur de l'application ne répond pas. Réessayez dans un instant ; si le problème persiste, prévenez l'équipe d'exploitation.",
+  "forbidden_title": "[en] Accès non autorisé",
+  "forbidden_text": "[en] Le compte {{username}} n'a pas accès à Smart Vision, ou il a été désactivé. Demandez un accès à un administrateur.",
+  "expired_title": "[en] Votre session a expiré",
+  "expired_text": "[en] Pour continuer, reconnectez-vous. Vous reviendrez sur la page que vous consultiez.",
+  "logout": "[en] Se déconnecter",
+  "login_again": "[en] Se reconnecter"
+}

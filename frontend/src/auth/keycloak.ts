@@ -1,0 +1,56 @@
+import Keycloak from "keycloak-js";
+
+let keycloak: Keycloak | undefined;
+let refresh: Promise<string> | undefined;
+let expired = false;
+const listeners = new Set<() => void>();
+
+export const sessionExpired = {
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  get: () => expired,
+};
+
+export async function initAuth(): Promise<Keycloak> {
+  const env = import.meta.env;
+  // oidcProvider makes init fetch the discovery document, so an unreachable Keycloak fails here instead of redirecting to a dead page
+  const kc = new Keycloak({
+    clientId: env.VITE_KEYCLOAK_CLIENT_ID,
+    oidcProvider: `${env.VITE_KEYCLOAK_URL}/realms/${env.VITE_KEYCLOAK_REALM}`,
+  });
+  await kc.init({ onLoad: "login-required", pkceMethod: "S256", checkLoginIframe: false });
+  // keycloak-js would jump to the login page on a refused refresh; ECR-002 shows "Session expirée" first
+  kc.loginRequired = false;
+  keycloak = kc;
+  expired = false;
+  refresh = undefined;
+  return kc;
+}
+
+export function getToken(): Promise<string> {
+  const kc = keycloak;
+  if (!kc || expired) return Promise.reject(new Error("session expired"));
+  refresh ??= kc
+    .updateToken(30)
+    .then(() => {
+      if (!kc.token) throw new Error("no access token after refresh");
+      return kc.token;
+    })
+    .catch((error: unknown) => {
+      expired = true;
+      void kc.clearToken();
+      listeners.forEach((listener) => listener());
+      throw error;
+    })
+    .finally(() => {
+      refresh = undefined;
+    });
+  return refresh;
+}
+
+export const login = () => keycloak?.login();
+export const logout = () => keycloak?.logout();
