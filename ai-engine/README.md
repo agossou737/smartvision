@@ -81,7 +81,7 @@ Limite en vue aérienne verticale : le point bas-centre d'une boîte vue de dess
 
 ## Flux en direct (MediaMTX)
 
-Prérequis : FFmpeg 6 ou plus récent sur le `PATH` (`brew install ffmpeg` sur macOS) et Docker. MediaMTX reçoit les flux en RTSP et les diffuse en WebRTC ; en développement il n'écoute que sur `127.0.0.1`, sans authentification.
+Prérequis : FFmpeg 6 ou plus récent sur le `PATH` (`brew install ffmpeg` sur macOS) et Docker. MediaMTX reçoit les flux en RTSP et les diffuse en WebRTC ; en développement il n'écoute que sur `127.0.0.1`, sans authentification, et n'accepte les requêtes WebRTC que de sa propre page (`http://127.0.0.1:8889`).
 
 ```bash
 docker compose up -d mediamtx                                   # depuis la racine, avec le .env de la phase 7
@@ -92,7 +92,10 @@ scripts/publish-loop.sh ~/Videos/parking.mp4                     # MP4 en boucle
 Le flux annoté se regarde sur <http://127.0.0.1:8889/cam_1_ai> (page WebRTC de MediaMTX). Il ne contient que les images analysées, à la cadence d'analyse ; le flux brut reste sur <http://127.0.0.1:8889/cam_1>.
 
 - Le lecteur ne garde que la dernière image reçue : si l'analyse est plus lente que la caméra, des images sont sautées au lieu de s'accumuler.
-- Si la caméra ou MediaMTX tombe, le lecteur se reconnecte seul, avec des attentes de 1, 2, 4, 8, 16 puis 30 s au plus ; le publieur relance FFmpeg de la même façon.
+- Si la caméra ou MediaMTX tombe ou cesse de répondre (délai de 5 s), le lecteur se reconnecte seul, avec des attentes de 1, 2, 4, 8, 16 puis 30 s au plus ; le publieur relance FFmpeg de la même façon.
+- Seules les URL `rtsp://` et `rtsps://` sont acceptées, en source comme en cible.
+- FFmpeg est vérifié au démarrage : `error: ffmpeg not found on PATH` et code 1 s'il manque.
+- Si l'analyse tourne à moins de la moitié de `--analysis-fps` (CPU trop lent, image trop grande), un avertissement le signale : les seuils de comportement supposent cette cadence et les véhicules resteraient UNKNOWN. Baisse alors `--analysis-fps`.
 - Les journaux n'affichent que l'hôte, le port et le chemin d'une URL, jamais ses identifiants.
 - Si la résolution de la caméra change après une reconnexion, les images sont remises à la taille de la première.
 - Les `occurred_at` des événements (`--events`) sont des horodatages absolus (secondes epoch), et non des secondes depuis le début comme pour un fichier.
