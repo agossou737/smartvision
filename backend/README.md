@@ -5,10 +5,10 @@ API de Smart Vision (FastAPI, PostgreSQL) : caméras, zones et places, configura
 ## Prérequis
 
 - Python 3.14 (Python système), Docker Compose.
-- PostgreSQL 17 et Keycloak 26.4 démarrés depuis la racine du dépôt :
+- PostgreSQL 17, Keycloak 26.4 et MediaMTX 1.22 démarrés depuis la racine du dépôt :
 
 ```bash
-cp .env.example .env   # puis renseigner les deux mots de passe
+cp .env.example .env   # puis renseigner les deux mots de passe et SV_MEDIAMTX_SECRET
 docker compose up -d
 ```
 
@@ -18,7 +18,7 @@ docker compose up -d
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.lock
 .venv/bin/pip install -e ".[dev]" --no-deps
-cp .env.example .env   # reprendre POSTGRES_PASSWORD et générer SV_ENCRYPTION_KEY
+cp .env.example .env   # reprendre POSTGRES_PASSWORD et SV_MEDIAMTX_SECRET, générer SV_ENCRYPTION_KEY
 .venv/bin/alembic upgrade head
 ```
 
@@ -31,6 +31,22 @@ cp .env.example .env   # reprendre POSTGRES_PASSWORD et générer SV_ENCRYPTION_
 ```
 
 Documentation interactive : <http://127.0.0.1:8001/docs>.
+
+## Contrat OpenAPI
+
+`docs/architecture/openapi.json` est le contrat dont le frontend génère son client. Après toute modification de l'API, le régénérer avec `.venv/bin/python scripts/export_openapi.py` : un test échoue tant qu'il n'est pas à jour.
+
+## MediaMTX
+
+MediaMTX délègue chaque action (publication, lecture, API de contrôle) à `POST /internal/mediamtx/auth`, appelé sur `http://host.docker.internal:8001`. L'API doit donc tourner pour que MediaMTX accepte quoi que ce soit.
+
+- `SV_MEDIAMTX_SECRET` : même valeur dans `.env` à la racine et dans `backend/.env`, au moins 24 caractères. Il entre dans des URL RTSP : le générer avec `openssl rand -hex 32` (pas de `/`, `+` ni `=`). L'utilisateur `smart-vision` avec ce secret a tous les droits.
+- Lecture de `cam_<id>` ou `cam_<id>_ai` (WHEP, `Authorization: Bearer <jeton>`) : un rôle Smart Vision, un droit sur la caméra et une caméra activée.
+- Tout le reste répond 401, y compris l'API de contrôle (`127.0.0.1:9997`) sans identifiants : `MTX_AUTHHTTPEXCLUDE` est vidé dans `docker-compose.yml`.
+- `/internal/mediamtx/auth` n'est pas sous `/api/v1`, n'apparaît pas dans le contrat et ne doit jamais être exposé hors du réseau interne.
+- Chaque écriture d'une caméra RTSP activée crée ou retire son chemin `cam_<id>` par l'API de contrôle, et le démarrage de l'API resynchronise tous les chemins. Un redémarrage de MediaMTX seul les laisse absents jusqu'au prochain démarrage de l'API. Les caméras FILE et WEBCAM et les chemins `_ai` attendent un publieur.
+
+Sous Linux, `extra_hosts` fait pointer `host.docker.internal` vers l'hôte, mais l'appel arrive par le pont Docker et non par `127.0.0.1` : l'API doit écouter sur une adresse joignable depuis ce pont (par exemple `--host 0.0.0.0`, port 8001 fermé vers l'extérieur par le pare-feu).
 
 ## Comptes de développement
 

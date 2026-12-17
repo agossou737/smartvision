@@ -81,15 +81,17 @@ Limite en vue aérienne verticale : le point bas-centre d'une boîte vue de dess
 
 ## Flux en direct (MediaMTX)
 
-Prérequis : FFmpeg 6 ou plus récent sur le `PATH` (`brew install ffmpeg` sur macOS) et Docker. MediaMTX reçoit les flux en RTSP et les diffuse en WebRTC ; en développement il n'écoute que sur `127.0.0.1`, sans authentification, et n'accepte les requêtes WebRTC que de sa propre page (`http://127.0.0.1:8889`).
+Prérequis : FFmpeg 6 ou plus récent sur le `PATH` (`brew install ffmpeg` sur macOS) et Docker. MediaMTX reçoit les flux en RTSP et les diffuse en WebRTC ; en développement il n'écoute que sur `127.0.0.1` et confie chaque autorisation à l'API du backend, qui doit tourner (voir `backend/README.md`). Publier et lire en RTSP demandent l'utilisateur `smart-vision` et `SV_MEDIAMTX_SECRET`.
 
 ```bash
-docker compose up -d mediamtx                                   # depuis la racine, avec le .env de la phase 7
+docker compose up -d mediamtx                                   # depuis la racine
+set -a; . ./.env; set +a                                         # charge SV_MEDIAMTX_SECRET sans l'afficher
 scripts/publish-loop.sh ~/Videos/parking.mp4                     # MP4 en boucle vers cam_1, réduit en 720p
-.venv/bin/python -m smart_vision_ai.live rtsp://127.0.0.1:8554/cam_1 rtsp://127.0.0.1:8554/cam_1_ai --zones examples/parking_layout.json
+.venv/bin/python -m smart_vision_ai.live "rtsp://smart-vision:${SV_MEDIAMTX_SECRET}@127.0.0.1:8554/cam_1" \
+  "rtsp://smart-vision:${SV_MEDIAMTX_SECRET}@127.0.0.1:8554/cam_1_ai" --zones examples/parking_layout.json
 ```
 
-Le flux annoté se regarde sur <http://127.0.0.1:8889/cam_1_ai> (page WebRTC de MediaMTX). Il ne contient que les images analysées, à la cadence d'analyse ; le flux brut reste sur <http://127.0.0.1:8889/cam_1>.
+Le flux annoté se regarde sur <http://127.0.0.1:8889/cam_1_ai> (page WebRTC de MediaMTX, qui demande l'utilisateur `smart-vision` et le secret). Il ne contient que les images analysées, à la cadence d'analyse ; le flux brut reste sur <http://127.0.0.1:8889/cam_1>.
 
 - Le lecteur ne garde que la dernière image reçue : si l'analyse est plus lente que la caméra, des images sont sautées au lieu de s'accumuler.
 - Si la caméra ou MediaMTX tombe ou cesse de répondre (délai de 5 s), le lecteur se reconnecte seul, avec des attentes de 1, 2, 4, 8, 16 puis 30 s au plus ; le publieur relance FFmpeg de la même façon.
