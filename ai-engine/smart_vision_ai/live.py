@@ -4,6 +4,7 @@ import argparse
 import dataclasses
 import itertools
 import logging
+import shutil
 import signal
 import sys
 from collections.abc import Callable, Iterable, Iterator
@@ -21,7 +22,11 @@ from smart_vision_ai.process_video import (
     print_summary,
 )
 from smart_vision_ai.publishing.rtsp_publisher import FramePublisher
-from smart_vision_ai.video.camera_reader import Frame, read_live
+from smart_vision_ai.video.camera_reader import Frame, read_live, require_rtsp
+
+log = logging.getLogger(__name__)
+# frames counted before the achieved analysis rate is checked once
+RATE_SAMPLE = 50
 
 
 def run_live(
@@ -34,6 +39,7 @@ def run_live(
     analysis_fps: float = 10,
     **options,
 ) -> VideoSummary:
+    require_rtsp(target)
     frames = iter(frames)
     try:
         first = next(frames)
@@ -43,7 +49,7 @@ def run_live(
     publisher = publisher_factory(target, width=width, height=height, fps=analysis_fps, encoder=encoder)
     try:
         return analyze(
-            _same_size(itertools.chain([first], frames), width, height),
+            _warn_if_slow(_same_size(itertools.chain([first], frames), width, height), analysis_fps),
             publisher.write,
             detector,
             size=(width, height),
@@ -59,6 +65,27 @@ def _same_size(frames: Iterator[Frame], width: int, height: int) -> Iterator[Fra
     for frame in frames:
         if frame.image.shape[:2] != (height, width):
             frame = dataclasses.replace(frame, image=cv2.resize(frame.image, (width, height)))
+        yield frame
+
+
+def _warn_if_slow(frames: Iterator[Frame], analysis_fps: float) -> Iterator[Frame]:
+    """Behavior thresholds assume `analysis_fps` frames a second; far fewer leaves vehicles UNKNOWN without a word.
+
+    shortcut: checks the rate once after RATE_SAMPLE frames; a supervisor metric replaces it in phase 10.
+    """
+    start = None
+    for count, frame in enumerate(frames):
+        if count == 0:
+            start = frame.timestamp
+        elif count == RATE_SAMPLE:
+            rate = RATE_SAMPLE / max(frame.timestamp - start, 1e-9)
+            if rate < analysis_fps / 2:
+                log.warning(
+                    "analysis runs at %.1f FPS, under half of --analysis-fps %g: vehicles may stay UNKNOWN; "
+                    "lower --analysis-fps or use a GPU",
+                    rate,
+                    analysis_fps,
+                )
         yield frame
 
 
@@ -78,6 +105,9 @@ def main() -> int:
     except LayoutError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
+    if shutil.which("ffmpeg") is None:
+        print("error: ffmpeg not found on PATH", file=sys.stderr)
+        return 1
 
     detector = build_detector(args)
     signal.signal(signal.SIGTERM, _interrupt)
@@ -91,9 +121,6 @@ def main() -> int:
             layout=layout,
             **analysis_options(args),
         )
-    except FileNotFoundError:
-        print("error: ffmpeg not found on PATH", file=sys.stderr)
-        return 1
     except KeyboardInterrupt:
         return 0  # stopped before the first frame arrived: nothing to summarise
     finally:

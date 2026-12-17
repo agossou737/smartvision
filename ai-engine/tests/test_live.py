@@ -1,8 +1,10 @@
 import json
+import logging
 import sys
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from smart_vision_ai import live
 from smart_vision_ai.live import run_live
@@ -91,14 +93,30 @@ def test_interrupt_closes_sessions_and_the_event_log(tmp_path):
     assert "PARKING_OCCUPIED" in [event["type"] for event in events]
 
 
-def test_main_reports_missing_ffmpeg(monkeypatch, capsys):
-    def no_ffmpeg(*args, **kwargs):
-        raise FileNotFoundError("ffmpeg")
+def test_main_reports_missing_ffmpeg_before_reading_the_camera(monkeypatch, capsys):
+    def must_not_read(*args, **kwargs):
+        raise AssertionError("the camera was opened although ffmpeg is missing")
 
+    monkeypatch.setattr(live.shutil, "which", lambda name: None)
     monkeypatch.setattr(live, "build_detector", lambda args: SimpleNamespace(device="cpu"))
-    monkeypatch.setattr(live, "read_live", lambda source, **kwargs: (frame for frame in ()))
-    monkeypatch.setattr(live, "run_live", no_ffmpeg)
+    monkeypatch.setattr(live, "read_live", must_not_read)
     monkeypatch.setattr(sys, "argv", ["live", "rtsp://127.0.0.1:8554/cam_1", "rtsp://127.0.0.1:8554/cam_1_ai"])
 
     assert live.main() == 1
     assert "ffmpeg not found on PATH" in capsys.readouterr().err
+
+
+def test_live_rejects_a_target_that_is_not_rtsp():
+    with pytest.raises(ValueError, match="rtsp"):
+        run_live([frame(0)], "udp://203.0.113.5:9000", StillCarDetector(), publisher_factory=PublisherFactory())
+
+
+def test_live_warns_when_the_analysis_falls_far_behind_its_rate(caplog):
+    caplog.set_level(logging.WARNING)
+
+    run_live(
+        [frame(i, fps=2) for i in range(60)], "rtsp://127.0.0.1:8554/cam_1_ai", StillCarDetector(),
+        publisher_factory=PublisherFactory(), analysis_fps=10,
+    )
+
+    assert any("--analysis-fps" in record.getMessage() for record in caplog.records)
