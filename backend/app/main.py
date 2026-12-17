@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.internal import mediamtx
 from app.api.v1 import ai_configurations, alerts, cameras, health, history, layout, me, users
 from app.core.problems import install_problem_handlers
 from app.core.security import TokenVerifier, http_jwks_fetcher
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_problem_handlers(app)
     for module in (health, me, cameras, layout, ai_configurations, history, alerts, users):
         app.include_router(module.router, prefix="/api/v1")
+    app.include_router(mediamtx.router)
     app.include_router(websocket.router)
     return app
 

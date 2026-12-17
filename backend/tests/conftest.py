@@ -55,6 +55,7 @@ async def db_engine():
 
 
 ISSUER = "http://keycloak.test/realms/smart-vision"
+MEDIAMTX_SECRET = "test-mediamtx-secret-0123456789"
 
 
 class FakeJwks:
@@ -99,7 +100,8 @@ def make_token(jwks):
 @pytest.fixture
 def settings():
     return Settings(
-        database_url=TEST_DATABASE_URL, keycloak_issuer=ISSUER, encryption_key=base64.b64encode(os.urandom(32)).decode()
+        database_url=TEST_DATABASE_URL, keycloak_issuer=ISSUER, encryption_key=base64.b64encode(os.urandom(32)).decode(),
+        mediamtx_secret=MEDIAMTX_SECRET,
     )
 
 

@@ -1,0 +1,81 @@
+import logging
+
+import pytest
+from sqlalchemy import text
+
+from tests.conftest import MEDIAMTX_SECRET
+
+URL = "/internal/mediamtx/auth"
+SERVICE = {"user": "smart-vision", "password": MEDIAMTX_SECRET}
+
+
+async def ask(client, action, path="", **fields):
+    return (await client.post(URL, json={"action": action, "path": path} | fields)).status_code
+
+
+@pytest.mark.parametrize("action", ["publish", "read", "api"])
+async def test_service_secret_allows_publish_read_and_api(client, action):
+    response = await client.post(URL, json={"action": action, "path": "cam_1_ai"} | SERVICE)
+    assert response.status_code == 204 and response.content == b""
+
+
+async def test_wrong_service_secret_is_refused(client):
+    assert await ask(client, "publish", "cam_1", user="smart-vision", password="nope") == 401
+
+
+async def test_anonymous_publish_is_refused(client):
+    assert await ask(client, "publish", "cam_1_ai") == 401
+
+
+async def test_operator_reads_an_assigned_enabled_camera(client, login, create_camera):
+    camera_id = await create_camera()
+    operator = await login("OPERATOR")
+    await operator.grant(camera_id)
+    token = operator.headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 204
+    assert await ask(client, "read", f"cam_{camera_id}_ai", token=token) == 204
+
+
+async def test_operator_cannot_read_an_unassigned_camera(client, login, create_camera):
+    camera_id = await create_camera()
+    token = (await login("OPERATOR")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
+
+
+async def test_nobody_reads_a_disabled_camera(client, login, create_camera, db_engine):
+    camera_id = await create_camera()
+    async with db_engine.begin() as connection:
+        await connection.execute(text("UPDATE cameras SET is_enabled = false"))
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
+
+
+async def test_a_token_cannot_publish(client, login, create_camera):
+    camera_id = await create_camera()
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "publish", f"cam_{camera_id}", token=token) == 401
+
+
+async def test_ai_engine_token_cannot_read(client, login, create_camera):
+    camera_id = await create_camera()
+    token = (await login("AI_ENGINE")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
+
+
+@pytest.mark.parametrize("path", ["cam_1x", "cam_", "x/cam_1", "", "cam_999999"])
+async def test_paths_outside_the_pattern_are_refused(client, login, path):
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", path, token=token) == 401
+
+
+async def test_an_invalid_token_is_refused(client):
+    assert await ask(client, "read", "cam_1", token="not-a-jwt") == 401
+
+
+async def test_auth_never_logs_secrets(client, login, create_camera, caplog):
+    camera_id = await create_camera()
+    token = (await login("OPERATOR")).headers["Authorization"].removeprefix("Bearer ")
+    with caplog.at_level(logging.DEBUG):
+        await ask(client, "read", f"cam_{camera_id}", token=token)
+        await ask(client, "publish", "cam_1", user="smart-vision", password="wrong-password-value")
+    assert token not in caplog.text and MEDIAMTX_SECRET not in caplog.text and "wrong-password-value" not in caplog.text
