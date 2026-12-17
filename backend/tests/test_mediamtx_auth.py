@@ -80,3 +80,12 @@ async def test_auth_never_logs_secrets(client, login, create_camera, caplog):
         await ask(client, "read", f"cam_{camera_id}", token=token)
         await ask(client, "publish", "cam_1", user="smart-vision", password="wrong-password-value")
     assert token not in caplog.text and MEDIAMTX_SECRET not in caplog.text and "wrong-password-value" not in caplog.text
+
+
+async def test_lookalike_paths_of_a_real_camera_are_refused(client, login, create_camera):
+    camera_id = await create_camera()
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    arabic_indic = str(camera_id).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 204
+    assert await ask(client, "read", f"cam_{camera_id}\n", token=token) == 401
+    assert await ask(client, "read", f"cam_{arabic_indic}", token=token) == 401
