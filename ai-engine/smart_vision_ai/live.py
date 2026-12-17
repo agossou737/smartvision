@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Iterator
 import cv2
 
 from smart_vision_ai.detection.detector import Detector
-from smart_vision_ai.parking.layout import LayoutError, load_layout
+from smart_vision_ai.parking.layout import load_layout
 from smart_vision_ai.process_video import (
     VideoSummary,
     add_analysis_arguments,
@@ -101,8 +101,10 @@ def main() -> int:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
+        require_rtsp(args.source)
+        require_rtsp(args.target)
         layout = load_layout(args.zones) if args.zones else None
-    except LayoutError as error:
+    except ValueError as error:  # LayoutError included
         print(f"error: {error}", file=sys.stderr)
         return 1
     if shutil.which("ffmpeg") is None:

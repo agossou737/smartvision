@@ -120,3 +120,11 @@ def test_live_warns_when_the_analysis_falls_far_behind_its_rate(caplog):
     )
 
     assert any("--analysis-fps" in record.getMessage() for record in caplog.records)
+
+
+def test_main_rejects_a_file_source_without_a_traceback(monkeypatch, capsys):
+    monkeypatch.setattr(live, "build_detector", lambda args: pytest.fail("the model loaded for an invalid source"))
+    monkeypatch.setattr(sys, "argv", ["live", "video.mp4", "rtsp://127.0.0.1:8554/cam_1_ai"])
+
+    assert live.main() == 1
+    assert "error: expected an rtsp://" in capsys.readouterr().err
