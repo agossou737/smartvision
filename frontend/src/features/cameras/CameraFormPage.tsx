@@ -137,8 +137,9 @@ function CameraForm({ camera }: { camera: CameraEditView | null }) {
       if (!(error instanceof Error)) throw error;
       showServerError(error, draft);
     } finally {
-      // RM-007: the address leaves the form state once sent, whatever the answer
+      // RM-007: the address leaves the form state and the mutation cache once sent, whatever the answer
       form.setValue("source_url", "");
+      save.reset();
     }
   };
 

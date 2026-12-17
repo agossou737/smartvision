@@ -86,7 +86,7 @@ function renderPage(url: string, canManage = true) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return router;
+  return { router, queryClient };
 }
 
 const writes = (calls: Call[]) => calls.filter((c) => c.method !== "GET");
@@ -106,6 +106,10 @@ async function fillNewCamera() {
 
 const save = () => userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
+/** Everything the mutation cache keeps of the saves, as text: the typed address must not be in it (RM-007). */
+const mutationCacheText = (queryClient: QueryClient) =>
+  JSON.stringify(queryClient.getMutationCache().getAll().map((m) => m.state));
+
 describe("CameraFormPage, creation", () => {
   it("masks the source address by default and « Afficher » reveals it", async () => {
     stubApi();
@@ -119,7 +123,7 @@ describe("CameraFormPage, creation", () => {
 
   it("creates the camera with POST, then opens its raw live view", async () => {
     const calls = stubApi();
-    const router = renderPage("/cameras/new");
+    const { router } = renderPage("/cameras/new");
     await fillNewCamera();
     await save();
     await waitFor(() => expect(router.state.location.pathname).toBe("/cameras/42/live"));
@@ -195,6 +199,26 @@ describe("CameraFormPage, creation", () => {
     expect(screen.getByLabelText("Nom").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("keeps no typed address in the mutation cache after a refused save, the page still open", async () => {
+    stubApi({ status: 409, body: { type: "about:blank", title: "Conflict", status: 409 } });
+    const { queryClient } = renderPage("/cameras/new");
+    await fillNewCamera();
+    await save();
+    await screen.findByText("Ce code est déjà utilisé par une autre caméra.");
+    // the cache drops a finished mutation on a 0 ms timer, hence waitFor
+    await waitFor(() => expect(mutationCacheText(queryClient)).not.toContain("viewer:pw"));
+  });
+
+  it("keeps no typed address in the mutation cache after a successful save", async () => {
+    stubApi();
+    const { router, queryClient } = renderPage("/cameras/new");
+    await fillNewCamera();
+    await save();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/cameras/42/live"));
+    // the cache drops a finished mutation on a 0 ms timer, hence waitFor
+    await waitFor(() => expect(mutationCacheText(queryClient)).not.toContain("viewer:pw"));
+  });
+
   it("tells a reader that the action is for administrators", () => {
     stubApi();
     renderPage("/cameras/new", false);
@@ -216,7 +240,7 @@ describe("CameraFormPage, edit", () => {
 
   it("sends only the changed fields, without source_url when the address is left empty, then returns to the list", async () => {
     const calls = stubApi({ status: 200, body: stored });
-    const router = renderPage("/cameras/7/edit");
+    const { router } = renderPage("/cameras/7/edit");
     const name = await screen.findByLabelText("Nom");
     await userEvent.clear(name);
     await userEvent.type(name, "Entrée nord, portail");

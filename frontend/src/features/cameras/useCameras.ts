@@ -14,6 +14,8 @@ export const useCamera = (id: number | null) => useQuery({ ...cameraDetailQuery(
 export function useSaveCamera(id: number | null) {
   const queryClient = useQueryClient();
   return useMutation({
+    // the variables hold the typed address: dropped from the mutation cache as soon as no form observes them (RM-007)
+    gcTime: 0,
     mutationFn: async ({ draft, changed }: { draft: CameraDraft; changed: Partial<Record<keyof CameraDraft, boolean>> }) => {
       if (id === null) return createCamera(draft);
       await updateCamera(id, toCameraUpdate(draft, changed));
