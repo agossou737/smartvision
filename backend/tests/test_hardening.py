@@ -121,8 +121,8 @@ async def test_an_unexpected_error_is_a_problem_document(settings, db_engine):
 
 
 @pytest.fixture
-def ws_client(settings, jwks):
-    application = create_app(settings)
+def ws_client(settings, jwks, mediamtx):
+    application = create_app(settings, mediamtx_transport=httpx.MockTransport(mediamtx))
     application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
     with TestClient(application) as client:
         yield client

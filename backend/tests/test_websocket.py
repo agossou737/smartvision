@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -8,9 +9,9 @@ from tests.conftest import ISSUER, insert_alert
 
 
 @pytest.fixture
-def ws_client(settings, jwks):
+def ws_client(settings, jwks, mediamtx):
     # A second app instance: TestClient runs it on its own event loop, apart from the async fixtures' engine.
-    application = create_app(settings)
+    application = create_app(settings, mediamtx_transport=httpx.MockTransport(mediamtx))
     application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
     with TestClient(application) as client:
         yield client

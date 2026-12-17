@@ -4,6 +4,7 @@ import time
 import uuid
 from pathlib import Path
 
+import httpx
 import jwt
 
 import pytest
@@ -105,9 +106,26 @@ def settings():
     )
 
 
+class FakeMediaMtx:
+    """Stands in for the MediaMTX control API: records every request, `reply` decides the response."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.reply = lambda request: httpx.Response(200, json={"pageCount": 1, "items": []})
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return self.reply(request)
+
+
 @pytest.fixture
-async def app(settings, jwks, db_engine):
-    application = create_app(settings)
+def mediamtx():
+    return FakeMediaMtx()
+
+
+@pytest.fixture
+async def app(settings, jwks, db_engine, mediamtx):
+    application = create_app(settings, mediamtx_transport=httpx.MockTransport(mediamtx))
     application.state.token_verifier = TokenVerifier(issuer=ISSUER, audience="smart-vision-api", fetch_jwks=jwks)
     yield application
     await application.state.engine.dispose()

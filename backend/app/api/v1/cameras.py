@@ -66,6 +66,7 @@ async def create_camera(
     record(session, actor=user, action="CAMERA_CREATED", target_type="camera", target_id=camera.id, ip=client_ip(request))
     await session.commit()
     await session.refresh(camera)
+    await request.app.state.mediamtx.sync_camera(camera, request.app.state.settings.encryption_key_bytes)
     return camera
 
 
@@ -105,6 +106,7 @@ async def update_camera(
     )
     await session.commit()
     await session.refresh(camera)
+    await request.app.state.mediamtx.sync_camera(camera, request.app.state.settings.encryption_key_bytes)
     return camera
 
 
@@ -121,9 +123,12 @@ async def delete_camera(
         raise Forbidden("insufficient role")
     if permanent:
         await session.execute(delete(Camera).where(Camera.id == camera.id))
+        # The row is gone; a disabled stand-in makes the sync drop its path.
+        camera = Camera(id=camera_id, is_enabled=False)
     else:
         camera.is_enabled = False
     action = "CAMERA_DELETED" if permanent else "CAMERA_DISABLED"
     record(session, actor=user, action=action, target_type="camera", target_id=camera_id, ip=client_ip(request))
     await session.commit()
+    await request.app.state.mediamtx.sync_camera(camera, request.app.state.settings.encryption_key_bytes)
     return Response(status_code=204)
