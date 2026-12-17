@@ -27,13 +27,14 @@ async def test_anonymous_publish_is_refused(client):
     assert await ask(client, "publish", "cam_1_ai") == 401
 
 
-async def test_operator_reads_an_assigned_enabled_camera(client, login, create_camera):
+@pytest.mark.parametrize("action", ["read", "playback"])
+async def test_operator_reads_an_assigned_enabled_camera(client, login, create_camera, action):
     camera_id = await create_camera()
     operator = await login("OPERATOR")
     await operator.grant(camera_id)
     token = operator.headers["Authorization"].removeprefix("Bearer ")
-    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 204
-    assert await ask(client, "read", f"cam_{camera_id}_ai", token=token) == 204
+    assert await ask(client, action, f"cam_{camera_id}", token=token) == 204
+    assert await ask(client, action, f"cam_{camera_id}_ai", token=token) == 204
 
 
 async def test_operator_cannot_read_an_unassigned_camera(client, login, create_camera):
@@ -62,7 +63,7 @@ async def test_ai_engine_token_cannot_read(client, login, create_camera):
     assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
 
 
-@pytest.mark.parametrize("path", ["cam_1x", "cam_", "x/cam_1", "", "cam_999999"])
+@pytest.mark.parametrize("path", ["cam_1x", "cam_", "x/cam_1", "", "cam_999999", "cam_1\n", "cam_\u0661", "cam_" + "9" * 19])
 async def test_paths_outside_the_pattern_are_refused(client, login, path):
     token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
     assert await ask(client, "read", path, token=token) == 401

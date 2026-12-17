@@ -10,7 +10,7 @@ from app.core.problems import ProblemError, Unauthorized
 from app.db import get_session
 
 router = APIRouter()
-CAMERA_PATH = re.compile(r"^cam_(\d+)(_ai)?$")
+CAMERA_PATH = re.compile(r"cam_([0-9]{1,18})(_ai)?")
 
 
 class MediaMtxAuthRequest(BaseModel):
@@ -34,8 +34,8 @@ async def authorize(body: MediaMtxAuthRequest, request: Request, session: AsyncS
     """MediaMTX external auth hook: every refusal is a bare 401 so nothing reveals why."""
     if _is_service(body, request.app.state.settings):
         return Response(status_code=204)
-    match = CAMERA_PATH.match(body.path)
-    if body.action != "read" or not body.token or not match:
+    match = CAMERA_PATH.fullmatch(body.path)
+    if body.action not in ("read", "playback") or not body.token or not match:
         raise Unauthorized()
     try:
         current = await authenticate(body.token, request.app, session)
