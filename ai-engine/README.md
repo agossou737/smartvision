@@ -12,6 +12,8 @@ python3 -m venv .venv
 
 `requirements.lock` fige les versions exactes et utilise l'index CPU de PyTorch. Sur un serveur GPU NVIDIA, remplace l'index `cpu` par l'index CUDA correspondant au pilote (par exemple `https://download.pytorch.org/whl/cu128`) : le code choisit CUDA automatiquement s'il est disponible.
 
+Sur macOS (arm64), PyTorch ne publie pas de version `+cpu` : installe le lock en retirant ce suffixe, par exemple `sed 's/+cpu$//' requirements.lock > /tmp/requirements-macos.txt` puis `pip install -r /tmp/requirements-macos.txt`. Les versions restent identiques.
+
 Les poids `models/yolo11n.pt` sont téléchargés automatiquement au premier usage (environ 5,6 Mo, depuis les releases GitHub d'Ultralytics) et ne sont pas versionnés.
 
 ## Vérifier l'environnement
@@ -76,6 +78,30 @@ Règles appliquées :
 Couleurs des places : vert libre, rouge occupée, gris indisponible ; zones RESTRICTED en rouge, LOADING en jaune, les autres en blanc.
 
 Limite en vue aérienne verticale : le point bas-centre d'une boîte vue de dessus est l'arrière (ou l'avant) du véhicule, pas son centre ; les polygones des places doivent couvrir le bord inférieur des véhicules (voir l'exemple).
+
+## Flux en direct (MediaMTX)
+
+Prérequis : FFmpeg 6 ou plus récent sur le `PATH` (`brew install ffmpeg` sur macOS) et Docker. MediaMTX reçoit les flux en RTSP et les diffuse en WebRTC ; en développement il n'écoute que sur `127.0.0.1`, sans authentification.
+
+```bash
+docker compose up -d mediamtx                                   # depuis la racine, avec le .env de la phase 7
+scripts/publish-loop.sh ~/Videos/parking.mp4                     # MP4 en boucle vers cam_1, réduit en 720p
+.venv/bin/python -m smart_vision_ai.live rtsp://127.0.0.1:8554/cam_1 rtsp://127.0.0.1:8554/cam_1_ai --zones examples/parking_layout.json
+```
+
+Le flux annoté se regarde sur <http://127.0.0.1:8889/cam_1_ai> (page WebRTC de MediaMTX). Il ne contient que les images analysées, à la cadence d'analyse ; le flux brut reste sur <http://127.0.0.1:8889/cam_1>.
+
+- Le lecteur ne garde que la dernière image reçue : si l'analyse est plus lente que la caméra, des images sont sautées au lieu de s'accumuler.
+- Si la caméra ou MediaMTX tombe, le lecteur se reconnecte seul, avec des attentes de 1, 2, 4, 8, 16 puis 30 s au plus ; le publieur relance FFmpeg de la même façon.
+- Les journaux n'affichent que l'hôte, le port et le chemin d'une URL, jamais ses identifiants.
+- Si la résolution de la caméra change après une reconnexion, les images sont remises à la taille de la première.
+- Les `occurred_at` des événements (`--events`) sont des horodatages absolus (secondes epoch), et non des secondes depuis le début comme pour un fichier.
+- Ctrl+C ou SIGTERM arrête proprement et affiche le bilan.
+- `publish-loop.sh` imite une caméra mais ne se reconnecte pas : relance-le si MediaMTX redémarre.
+- Limite constatée : YOLO11n (COCO) ne détecte pas les véhicules vus en vue de drone strictement verticale ; il faut une caméra en plongée oblique, ou un modèle entraîné sur des vues aériennes.
+- L'encodage utilise `libx264` sur CPU et `h264_nvenc` quand le modèle tourne sur CUDA.
+
+Toutes les options d'analyse de `process_video` sont acceptées.
 
 ## Tests
 

@@ -2,7 +2,7 @@
 
 Plateforme on-premises de détection, classification (PARKED / DRIVING / STOPPED / UNKNOWN), suivi et comptage de véhicules à partir de flux vidéo, par Computer Vision.
 
-État : phases 1 à 6 validées ; **phase 7 (backend) livrée**, voir [backend/README.md](backend/README.md). Moteur IA : [ai-engine/README.md](ai-engine/README.md).
+État : phases 1 à 7 validées ; **phase 8 (diffusion vidéo MediaMTX) livrée**, voir la section « Flux en direct » de [ai-engine/README.md](ai-engine/README.md). Backend : [backend/README.md](backend/README.md).
 
 ## Documentation de la phase 1
 
