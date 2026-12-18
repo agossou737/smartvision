@@ -408,7 +408,7 @@ function ReaderNotice() {
 }
 
 // RM-002: a camera that is not granted and one that does not exist look the same
-function CameraNotFound() {
+export function CameraNotFound() {
   const { t } = useTranslation();
   return <CenteredState title={t("cameras.form.not_found.title")} text={t("cameras.form.not_found.text")} />;
 }

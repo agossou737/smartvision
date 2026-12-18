@@ -37,11 +37,12 @@ export async function initAuth(): Promise<Keycloak> {
   return kc;
 }
 
-export function getToken(): Promise<string> {
+/** The access token, renewed when it expires within 30 s; `force` renews it whatever its remaining life. */
+export function getToken(force = false): Promise<string> {
   const kc = keycloak;
   if (!kc || expired) return Promise.reject(new Error("session expired"));
   refresh ??= kc
-    .updateToken(30)
+    .updateToken(force ? -1 : 30)
     .then(() => {
       if (!kc.token) throw new Error("no access token after refresh");
       return kc.token;

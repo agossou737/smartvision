@@ -157,5 +157,54 @@
       "created": "[en] Caméra créée.",
       "updated": "[en] Modifications enregistrées."
     }
+  },
+  "live": {
+    "back": "[en] Caméras",
+    "title_loading": "[en] Direct de la caméra",
+    "loading": "[en] Chargement de la caméra...",
+    "load_error": "[en] Les informations de la caméra n'ont pas pu être chargées.",
+    "edit": "[en] Modifier la caméra",
+    "stream_label": "[en] Flux affiché",
+    "streams": {
+      "ai": "[en] Annoté",
+      "raw": "[en] Brut"
+    },
+    "mode": {
+      "ai": "[en] Annoté, jusqu'à 10 images par seconde : boîtes, numéros et états des véhicules à la cadence d'analyse.",
+      "raw": "[en] Brut, cadence d'origine de la caméra, sans annotation."
+    },
+    "video_label": {
+      "ai": "[en] Direct de la caméra {{name}}, flux annoté",
+      "raw": "[en] Direct de la caméra {{name}}, flux brut"
+    },
+    "fullscreen": "[en] Plein écran",
+    "exit_fullscreen": "[en] Quitter le plein écran",
+    "on_air": "[en] En direct",
+    "connecting": "[en] Connexion au flux...",
+    "unavailable": {
+      "title": "[en] Flux indisponible",
+      "text": {
+        "ai": "[en] Le moteur d'analyse ne publie pas ce flux pour le moment. Le flux brut est peut-être disponible.",
+        "raw": "[en] La caméra ne transmet pas d'image pour le moment. Vérifiez qu'elle est allumée et joignable."
+      },
+      "auto_retry": "[en] Nouvelle tentative automatique toutes les 15 secondes.",
+      "retry": "[en] Réessayer",
+      "show_raw": "[en] Voir le flux brut"
+    },
+    "denied": {
+      "title": "[en] Accès au flux refusé",
+      "text": "[en] Votre compte n'est pas autorisé à voir le direct de cette caméra. Contactez un administrateur."
+    },
+    "lost": {
+      "title": "[en] Connexion au flux perdue",
+      "countdown_one": "[en] Nouvelle tentative dans {{count}} seconde.",
+      "countdown_other": "[en] Nouvelle tentative dans {{count}} secondes.",
+      "retry_now": "[en] Réessayer maintenant"
+    },
+    "disabled": {
+      "title": "[en] Caméra désactivée",
+      "text": "[en] Le direct et l'analyse de cette caméra sont arrêtés.",
+      "writer": "[en] Vous pouvez la réactiver depuis la liste des caméras."
+    }
   }
 }

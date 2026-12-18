@@ -64,4 +64,11 @@ describe("getToken", () => {
     expect(await getToken()).toBe("token-1");
     expect(kc.updateToken).toHaveBeenCalledTimes(2);
   });
+
+  it("forces a renewal when asked, whatever the token's remaining life", async () => {
+    kc.updateToken.mockResolvedValue(true);
+    await initAuth();
+    expect(await getToken(true)).toBe("token-1");
+    expect(kc.updateToken).toHaveBeenCalledWith(-1);
+  });
 });

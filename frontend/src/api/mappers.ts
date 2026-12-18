@@ -96,6 +96,7 @@ export type CameraEditView = {
   sourceType: SourceType;
   sourceLabel: string;
   host: string | null;
+  isEnabled: boolean;
   values: CameraFormValues;
 };
 
@@ -110,6 +111,7 @@ export function toCameraForm(camera: components["schemas"]["CameraRead"]): Camer
     sourceType,
     sourceLabel: i18n.t(`cameras.source_types.${sourceType}`),
     host: camera.host,
+    isEnabled: camera.is_enabled,
     values: {
       code: camera.code,
       name: camera.name,

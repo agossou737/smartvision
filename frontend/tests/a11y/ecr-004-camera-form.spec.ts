@@ -78,8 +78,8 @@ test("ECR-004 success: create, open the raw live view, then edit and return to t
   await page.goto("/cameras/new");
   await fillNewCamera(page, formCamera.code, formCamera.url);
   await save(page);
-  // the live page belongs to Task 7: only the navigation is checked here
   await expect(page).toHaveURL(/\/cameras\/\d+\/live\?stream=raw$/);
+  await expect(page.getByRole("radio", { name: "Brut" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Caméra créée.")).toBeVisible();
   const id = new URL(page.url()).pathname.split("/")[2];
 

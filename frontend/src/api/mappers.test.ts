@@ -101,6 +101,7 @@ describe("toCameraForm", () => {
       sourceType: "RTSP",
       sourceLabel: "Caméra IP (RTSP)",
       host: "cam.test.invalid:554",
+      isEnabled: true,
       values: {
         code: "CAM-N01",
         name: "Entrée nord",

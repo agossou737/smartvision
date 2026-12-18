@@ -157,5 +157,54 @@
       "created": "Caméra créée.",
       "updated": "Modifications enregistrées."
     }
+  },
+  "live": {
+    "back": "Caméras",
+    "title_loading": "Direct de la caméra",
+    "loading": "Chargement de la caméra...",
+    "load_error": "Les informations de la caméra n'ont pas pu être chargées.",
+    "edit": "Modifier la caméra",
+    "stream_label": "Flux affiché",
+    "streams": {
+      "ai": "Annoté",
+      "raw": "Brut"
+    },
+    "mode": {
+      "ai": "Annoté, jusqu'à 10 images par seconde : boîtes, numéros et états des véhicules à la cadence d'analyse.",
+      "raw": "Brut, cadence d'origine de la caméra, sans annotation."
+    },
+    "video_label": {
+      "ai": "Direct de la caméra {{name}}, flux annoté",
+      "raw": "Direct de la caméra {{name}}, flux brut"
+    },
+    "fullscreen": "Plein écran",
+    "exit_fullscreen": "Quitter le plein écran",
+    "on_air": "En direct",
+    "connecting": "Connexion au flux...",
+    "unavailable": {
+      "title": "Flux indisponible",
+      "text": {
+        "ai": "Le moteur d'analyse ne publie pas ce flux pour le moment. Le flux brut est peut-être disponible.",
+        "raw": "La caméra ne transmet pas d'image pour le moment. Vérifiez qu'elle est allumée et joignable."
+      },
+      "auto_retry": "Nouvelle tentative automatique toutes les 15 secondes.",
+      "retry": "Réessayer",
+      "show_raw": "Voir le flux brut"
+    },
+    "denied": {
+      "title": "Accès au flux refusé",
+      "text": "Votre compte n'est pas autorisé à voir le direct de cette caméra. Contactez un administrateur."
+    },
+    "lost": {
+      "title": "Connexion au flux perdue",
+      "countdown_one": "Nouvelle tentative dans {{count}} seconde.",
+      "countdown_other": "Nouvelle tentative dans {{count}} secondes.",
+      "retry_now": "Réessayer maintenant"
+    },
+    "disabled": {
+      "title": "Caméra désactivée",
+      "text": "Le direct et l'analyse de cette caméra sont arrêtés.",
+      "writer": "Vous pouvez la réactiver depuis la liste des caméras."
+    }
   }
 }
