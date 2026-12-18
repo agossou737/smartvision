@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakePeer } from "@/test-fakes";
 import { WhepError, whepConnect } from "./whep";
 
+vi.mock("@/auth/keycloak", () => ({ getToken: async () => "token-fresh" }));
+
 const url = "http://mtx.test:8889/cam_7_ai/whep";
 
 beforeEach(() => {
@@ -50,14 +52,21 @@ describe("whepConnect", () => {
     await expect(whepConnect(url, "token-1", new RTCPeerConnection(), fetchImpl)).rejects.toHaveProperty("kind", "network");
   });
 
-  it("closes the session with DELETE on its Location", async () => {
+  it("closes the session with DELETE on its Location, with a token fetched at close time", async () => {
     const fetchImpl = answering(() => new Response("v=0 answer", { status: 201, headers: { Location: "/cam_7_ai/whep/abc" } }));
     const session = await whepConnect(url, "token-1", new RTCPeerConnection(), fetchImpl);
     await session.close();
     const [target, init] = fetchImpl.mock.calls[1];
     expect(target).toBe("http://mtx.test:8889/cam_7_ai/whep/abc");
     expect(init?.method).toBe("DELETE");
-    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer token-1");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer token-fresh");
+  });
+
+  it("sends no DELETE, so no token, to a Location on another origin", async () => {
+    const fetchImpl = answering(() => new Response("v=0 answer", { status: 201, headers: { Location: "https://evil.test/collect" } }));
+    const session = await whepConnect(url, "token-1", new RTCPeerConnection(), fetchImpl);
+    await session.close();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("sends no DELETE when the answer has no Location", async () => {

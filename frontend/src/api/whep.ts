@@ -1,3 +1,5 @@
+import { getToken } from "@/auth/keycloak";
+
 export type WhepErrorKind = "unavailable" | "denied" | "network";
 
 /** A refused WHEP read: nothing published (404), not authorized (401, 403), or anything else. */
@@ -36,10 +38,9 @@ export async function whepConnect(url: string, token: string, pc: RTCPeerConnect
   await pc.setLocalDescription(await pc.createOffer());
   // no trickle ICE: the offer leaves with all its candidates
   await iceGathered(pc);
-  const authorization = { Authorization: `Bearer ${token}` };
   const response = await fetchImpl(url, {
     method: "POST",
-    headers: { ...authorization, "Content-Type": "application/sdp" },
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/sdp" },
     body: pc.localDescription?.sdp,
   }).catch(() => {
     throw new WhepError("network");
@@ -49,12 +50,15 @@ export async function whepConnect(url: string, token: string, pc: RTCPeerConnect
   if (!response.ok) throw new WhepError("network");
   await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
   const location = response.headers.get("Location");
-  const resource = location === null ? null : new URL(location, url).href;
+  const resource = location === null ? null : new URL(location, url);
   return {
     close: async () => {
-      if (resource === null) return;
+      // the bearer goes only where the offer went, never to an origin the answer names
+      if (resource === null || resource.origin !== new URL(url).origin) return;
       // best effort: MediaMTX also drops the session once the peer connection closes
-      await fetchImpl(resource, { method: "DELETE", headers: authorization }).catch(() => undefined);
+      await getToken()
+        .then((fresh) => fetchImpl(resource.href, { method: "DELETE", headers: { Authorization: `Bearer ${fresh}` } }))
+        .catch(() => undefined);
     },
   };
 }
