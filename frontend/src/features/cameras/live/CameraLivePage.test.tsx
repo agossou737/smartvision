@@ -106,7 +106,7 @@ describe("CameraLivePage", () => {
   it("never calls WHEP for a disabled camera", async () => {
     const calls = stubNetwork({ ...camera, is_enabled: false });
     renderPage("/cameras/7/live", true);
-    expect(await screen.findByText("Caméra désactivée")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Caméra désactivée" })).toBeTruthy();
     expect(screen.getByText("Vous pouvez la réactiver depuis la liste des caméras.")).toBeTruthy();
     // give a connection attempt the time to start, if there were one
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -118,7 +118,7 @@ describe("CameraLivePage", () => {
     const calls = stubNetwork();
     renderPage("/cameras/7/live");
     expect(await screen.findByRole("heading", { level: 1, name: "Entrée nord" })).toBeTruthy();
-    expect(await screen.findByText("Flux indisponible")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Flux indisponible" })).toBeTruthy();
     expect(screen.getByText("Le moteur d'analyse ne publie pas ce flux pour le moment. Le flux brut est peut-être disponible.")).toBeTruthy();
     expect(screen.getByText(aiText)).toBeTruthy();
     const [whep] = whepCalls(calls);
@@ -130,7 +130,7 @@ describe("CameraLivePage", () => {
   it("switching to « Brut » reads the raw path and updates ?stream=", async () => {
     const calls = stubNetwork();
     const router = renderPage("/cameras/7/live?stream=ai");
-    await screen.findByText("Flux indisponible");
+    await screen.findByRole("heading", { level: 2, name: "Flux indisponible" });
     await userEvent.click(screen.getByRole("radio", { name: "Brut" }));
     await waitFor(() => expect(router.state.location.search).toBe("?stream=raw"));
     await waitFor(() => expect(whepCalls(calls).at(-1)?.url).toBe("http://127.0.0.1:8889/cam_7/whep"));
@@ -165,6 +165,34 @@ describe("CameraLivePage", () => {
     stubRefusedRead({ body: { type: "about:blank", title: "Not Found", status: 404 }, status: 404 });
     renderPage("/cameras/7/live");
     expect(await screen.findByRole("heading", { level: 1, name: "Caméra introuvable" })).toBeTruthy();
+  });
+
+  it("says « Accès au flux refusé » in an alert of its own, outside the status region", async () => {
+    stubRefusedRead({ body: camera, status: 200 });
+    renderPage("/cameras/7/live");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Accès au flux refusé");
+    expect(alert.closest('[role="status"]')).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("hides « Plein écran » where the browser offers no full screen", async () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: false });
+    stubNetwork();
+    renderPage("/cameras/7/live");
+    await screen.findByRole("heading", { level: 2, name: "Flux indisponible" });
+    expect(screen.queryByRole("button", { name: "Plein écran" })).toBeNull();
+  });
+
+  it("handles a refused full screen request", async () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+    const refused = Promise.reject(new TypeError("Permissions check failed"));
+    const handled = vi.spyOn(refused, "catch");
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: () => refused });
+    stubNetwork();
+    renderPage("/cameras/7/live");
+    await userEvent.click(await screen.findByRole("button", { name: "Plein écran" }));
+    expect(handled).toHaveBeenCalledTimes(1);
   });
 
   it("offers « Modifier la caméra » to camera managers only", async () => {

@@ -46,7 +46,20 @@ export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, o
     if (isDenied) onDenied();
   }, [isDenied, onDenied]);
 
-  const toggleFullscreen = () => void (document.fullscreenElement ? document.exitFullscreen() : container.current?.requestFullscreen());
+  const toggleFullscreen = () => {
+    const change = document.fullscreenElement ? document.exitFullscreen() : container.current?.requestFullscreen();
+    // a refused request (no user gesture, a frame without allowfullscreen) leaves the page as it is
+    void change?.catch(() => undefined);
+  };
+  const announcements: Record<PlayerState["kind"], string> = {
+    connecting: t("cameras.live.connecting"),
+    playing: t("cameras.live.on_air"),
+    unavailable: t("cameras.live.unavailable.title"),
+    // its own role="alert" says it
+    denied: "",
+    lost: t("cameras.live.lost.title"),
+    disabled: t("cameras.live.disabled.title"),
+  };
 
   return (
     <div
@@ -64,8 +77,11 @@ export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, o
           onPlaying={player.playing}
           className={cn("absolute inset-0 size-full object-contain", !isPlaying && "invisible")}
         />
-        {/* always mounted, so each state change is announced once; the state's own nodes are replaced by its key */}
-        <div role="status" className={isPlaying ? "absolute top-3 left-3" : "w-full"}>
+        {/* always mounted and fed once per state kind, so a retry is not announced again */}
+        <p role="status" className="sr-only">
+          {announcements[player.announced]}
+        </p>
+        <div className={isPlaying ? "absolute top-3 left-3" : "w-full"}>
           <StreamState
             key={player.state.kind}
             state={player.state}
@@ -96,9 +112,11 @@ export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, o
         </ToggleGroup>
         {/* cameras.live.mode.ai, cameras.live.mode.raw */}
         <p className="text-sm text-muted-foreground md:flex-1">{t(`cameras.live.mode.${stream}`)}</p>
-        <Button variant="outline" className="min-h-11 w-full md:min-h-8 md:w-auto" onClick={toggleFullscreen}>
-          {t(fullscreen ? "cameras.live.exit_fullscreen" : "cameras.live.fullscreen")}
-        </Button>
+        {document.fullscreenEnabled && (
+          <Button variant="outline" className="min-h-11 w-full md:min-h-8 md:w-auto" onClick={toggleFullscreen}>
+            {t(fullscreen ? "cameras.live.exit_fullscreen" : "cameras.live.fullscreen")}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -162,8 +180,7 @@ function StreamState({ state, stream, canManage, onRetry, onShowRaw }: StateProp
     case "lost":
       return (
         <Panel title={t("cameras.live.lost.title")}>
-          {/* the countdown changes every second: announced with the state, not at each tick */}
-          <p aria-live="off">{t("cameras.live.lost.countdown", { count: state.seconds })}</p>
+          <p>{t("cameras.live.lost.countdown", { count: state.seconds })}</p>
           <Actions>
             <Button className={button} onClick={onRetry}>
               {t("cameras.live.lost.retry_now")}

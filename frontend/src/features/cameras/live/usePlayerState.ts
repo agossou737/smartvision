@@ -71,6 +71,9 @@ export function usePlayerState(url: string | null, deps: PlayerDeps = playerDeps
   const visible = useSyncExternalStore(subscribeVisibility, isVisible);
   const key = `${attempt} ${url}`;
   const state = url === null ? disabledState : outcome?.key === key ? outcome.state : connectingState;
+  const [announced, setAnnounced] = useState({ url, kind: state.kind });
+  // a retry's "connecting" is not news: each state kind is announced once, a new stream starts over (ECR-005)
+  if (announced.url !== url || (state.kind !== announced.kind && state.kind !== "connecting")) setAnnounced({ url, kind: state.kind });
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const playing = useCallback(() => {
     firstFrame.current();
@@ -149,5 +152,5 @@ export function usePlayerState(url: string | null, deps: PlayerDeps = playerDeps
     }
   }, [state, key, visible, retry]);
 
-  return { state, stream: media?.key === key ? media.stream : null, playing, retry };
+  return { state, announced: announced.kind, stream: media?.key === key ? media.stream : null, playing, retry };
 }

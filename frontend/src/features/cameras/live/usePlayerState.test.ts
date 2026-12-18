@@ -166,4 +166,42 @@ describe("usePlayerState", () => {
     unmount();
     expect(closes[1]).toHaveBeenCalledTimes(1);
   });
+
+  it("announces each state kind once: a retry of an unavailable stream is not announced again", async () => {
+    const d = deps(failing("unavailable"));
+    const states: string[] = [];
+    const announced: string[] = [];
+    const { rerender } = renderHook(({ u }) => {
+      const player = usePlayerState(u, d);
+      states.push(player.state.kind);
+      announced.push(player.announced);
+      return player;
+    }, { initialProps: { u: url } });
+    await advance(0);
+    await advance(45_000);
+    expect(d.open).toHaveBeenCalledTimes(4);
+    // the retries go through "connecting", which the announcement skips
+    expect(states.filter((kind, i) => kind !== states[i - 1])).toEqual([
+      "connecting", "unavailable", "connecting", "unavailable", "connecting", "unavailable", "connecting", "unavailable",
+    ]);
+    expect(announced.filter((kind, i) => kind !== announced[i - 1])).toEqual(["connecting", "unavailable"]);
+
+    rerender({ u: "http://mtx.test:8889/cam_7/whep" });
+    await advance(0);
+    expect(announced.filter((kind, i) => kind !== announced[i - 1])).toEqual(["connecting", "unavailable", "connecting", "unavailable"]);
+  });
+
+  it("announces a lost connection once, not at each countdown or attempt", async () => {
+    const d = deps(failing("network"));
+    const announced: string[] = [];
+    renderHook(() => {
+      const player = usePlayerState(url, d);
+      announced.push(player.announced);
+      return player;
+    });
+    await advance(0);
+    await advance(8_000);
+    expect(d.open.mock.calls.length).toBeGreaterThan(2);
+    expect(announced.filter((kind, i) => kind !== announced[i - 1])).toEqual(["connecting", "lost"]);
+  });
 });
