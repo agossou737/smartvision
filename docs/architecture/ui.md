@@ -162,10 +162,11 @@ La navigation est une liste d'entrées déclarées avec leur route et les rôles
 
 - **But** : retrouver une caméra, ouvrir son direct, et pour les rédacteurs la gérer.
 - **Acteurs** : tous. **Entrées** : navigation, `/`, retours d'ECR-004 et ECR-005. **Sorties** : ECR-005, ECR-004.
-- **Appel** : `GET /api/v1/cameras?limit=50&cursor=` ; clé de requête `["cameras", { cursor }]` ; le curseur vit dans l'URL.
+- **Appel** : `GET /api/v1/cameras?limit=50&cursor=` ; clé de requête `["cameras", "list", cursor]` ; le curseur vit dans l'URL.
 - **Éléments** :
   - `h1` "Caméras" ; à droite, pour les rédacteurs (RM-001), le bouton principal "Ajouter une caméra" ;
-  - `Table` à en-tête collant, colonnes : Nom (lien vers ECR-005), Code (`font-mono`), Source (libellé du type, puis `host` en `font-mono` pour RTSP), Lieu, Activation (`Badge` "Active" ou "Désactivée", toujours avec son texte), Actions ;
+  - `Table`, colonnes : Code (`font-mono`, en tête de ligne), Nom (lien vers ECR-005), Source (libellé du type, puis `host` en `font-mono` pour RTSP), Lieu, Activation (`Badge` "Active" ou "Désactivée", toujours avec son texte), Actions ;
+  - en-tête collant à partir de 1280 px seulement : en dessous, le conteneur vendorisé de `Table` défile horizontalement ; on le règle depuis l'appel (`*:data-[slot=table-container]:overflow-visible`), sans modifier `components/ui/` ;
   - libellés de type : RTSP "Caméra IP (RTSP)", FILE "Fichier vidéo", WEBCAM "Webcam" ;
   - colonne Actions, rédacteurs seulement : `DropdownMenu` dont le déclencheur porte le texte masqué "Actions pour <nom>", avec "Voir le direct", "Modifier", puis "Désactiver" ou "Réactiver" ; les lecteurs n'ont pas de colonne Actions (le nom suffit) ;
   - "Désactiver" ouvre l'`AlertDialog` "Désactiver la caméra <nom> ?", texte "L'analyse et le direct de cette caméra s'arrêtent pour tous les utilisateurs. Vous pourrez la réactiver depuis cette liste.", boutons "Désactiver" et "Annuler" ;
@@ -239,14 +240,14 @@ En modification, vider un champ facultatif envoie `null` (la valeur est effacée
 
 - **But** : regarder une caméra en direct, annotée ou brute, en plein écran, et comprendre en clair pourquoi l'image manque.
 - **Acteurs** : tous (RM-002). **Entrées** : ECR-003, ECR-004 après création, lien direct. **Sorties** : ECR-003, ECR-004 (rédacteurs).
-- **Appels** : `GET /api/v1/cameras/{id}` (nom, code, lieu, activation) ; lecture WHEP `POST /stream/<chemin>/whep` avec le jeton en en-tête (RM-012), chemin `cam_<id>_ai` ou `cam_<id>` (RM-011) ; à la sortie de la page ou au changement de flux, la session WHEP est fermée.
+- **Appels** : `GET /api/v1/cameras/{id}` (nom, code, lieu, activation) ; lecture WHEP `POST <VITE_MEDIAMTX_URL>/<chemin>/whep` (par défaut `http://127.0.0.1:8889`) avec le jeton en en-tête (RM-012), chemin `cam_<id>_ai` ou `cam_<id>` (RM-011) ; à la sortie de la page ou au changement de flux, la session WHEP est fermée.
 - **Éléments** :
   - lien "Caméras" (retour), `h1` nom de la caméra, code en style `code`, lieu en style `small` ; pour les rédacteurs, lien `outline` "Modifier la caméra" ;
   - le lecteur (`WhepPlayer`) : vidéo muette, sans contrôles natifs, image entière visible (bandes sur fond `muted` si le format diffère), occupant toute la largeur et la hauteur disponibles sous l'en-tête, sans défilement sur grand écran ;
   - sous le lecteur, `ToggleGroup` à choix unique, `aria-label` "Flux affiché" : "Annoté" (par défaut) et "Brut" ; le choix est dans l'URL (`?stream=ai` ou `raw`) ;
   - phrase sous le sélecteur, selon le flux : "Annoté, jusqu'à 10 images par seconde : boîtes, numéros et états des véhicules à la cadence d'analyse." ou "Brut, cadence d'origine de la caméra, sans annotation." ;
   - bouton `outline` "Plein écran" / "Quitter le plein écran" (API Fullscreen sur le conteneur du lecteur, états compris ; Échap quitte) ;
-  - indication "En direct" (`Badge` avec texte) quand l'image joue.
+  - indication "En direct" (`Badge` avec texte) en haut à gauche de l'image quand elle joue, dans la région `role="status"` du lecteur.
 - **États du lecteur** (un seul affiché à la fois, dans le cadre du lecteur, `role="status"` sauf mention) :
 
 | État | Déclencheur | Texte | Actions |
@@ -281,7 +282,7 @@ En modification, vider un champ facultatif envoie `null` (la valeur est effacée
 | CameraSourceLabel | composition (texte, `font-mono`) | Badge | Type de source et hôte, jamais l'adresse (RM-007) |
 | DisableCameraDialog | composition (AlertDialog) | Alert Dialog | Désactivation confirmée (RM-010) |
 | CameraForm | composition (Field, Input, Textarea, Select, Alert) | Field | Création et modification (ECR-004) |
-| StreamStatePanel | composition (Empty, Button, Skeleton) | Empty | États du lecteur dans son cadre (ECR-005) |
+| StreamStatePanel | composition (titre `h2`, Button, Skeleton) | Empty | États du lecteur dans son cadre (ECR-005) ; texte aligné à gauche plutôt qu'`Empty`, centré, car les messages dépassent deux lignes (contrôle anti-cliché 8) |
 | WhepPlayer | créé | Aspect Ratio, Skeleton, Card : aucun lecteur vidéo ni signalisation WebRTC | Lecture WHEP par `RTCPeerConnection` natif (offre SDP, réponse, fermeture de la ressource), classement des échecs (404, 401/403, réseau, ICE), reconnexion avec attente ; aucune bibliothèque ajoutée (2.3). Construit autour d'un élément `video`, états rendus par StreamStatePanel |
 
 ## 6. Accessibilité
@@ -297,7 +298,8 @@ Socle WCAG 2.2 AA de `data-states-a11y.md` sur chaque écran, en plus de ce que 
 - icônes seules avec `aria-label` ou texte masqué (déclencheurs de menu, `SidebarTrigger`) ;
 - aucune animation ajoutée (mouvement 1) ; `prefers-reduced-motion` respecté par défaut ;
 - pas de raccourci clavier à une touche (2.1.4) ;
-- page de connexion Keycloak : collage et gestionnaires de mots de passe autorisés (3.3.8), à vérifier sur le thème du realm.
+- page de connexion Keycloak : collage et gestionnaires de mots de passe autorisés (3.3.8), à vérifier sur le thème du realm ;
+- dette 3.1.2 : le texte masqué du bouton de fermeture du `Sheet` vendorisé est en anglais ("Close") ; `components/ui/` n'est pas modifiable, à corriger à la prochaine mise à jour du composant.
 
 ## 7. Décisions (validées le 2026-12-17)
 
