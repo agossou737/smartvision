@@ -1,12 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
-/** Signs in through the local Keycloak form with a dev account of infra/keycloak/smart-vision-realm.json. */
-export async function signIn(page: Page, account: string) {
-  await page.locator("#username").fill(account);
-  await page.locator("#password").fill(`dev-${account}`);
-  await page.locator("#kc-login").click();
-}
+/** Browser session of a dev account of infra/keycloak/smart-vision-realm.json, saved once by tests/global-setup.ts. */
+export const authFile = (account: string) => `playwright/.auth/${account}.json`;
 
 export async function expectNoBlockingViolation(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -22,6 +18,8 @@ export async function checkState(page: Page, name: string) {
   const deferred = new Set<string>();
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    // a resize starts the vendored transitions (transition-all): shoot once they are done
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     expect(fits, `${name} overflows at ${width}px`).toBe(true);
     await page.screenshot({ path: `responsive-report/${name}-${width}.png`, fullPage: true });

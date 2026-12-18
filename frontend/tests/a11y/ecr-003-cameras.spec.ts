@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ensureTestCameras } from "./cameras.ts";
-import { checkState, expectNoBlockingViolation, signIn } from "./session.ts";
+import { authFile, checkState, expectNoBlockingViolation } from "./session.ts";
+
+test.use({ storageState: authFile("admin") });
 
 const cameraList = "**/api/v1/cameras?*";
 const title = (page: Page) => page.getByRole("heading", { level: 1, name: "Caméras" });
@@ -11,7 +13,6 @@ test.beforeAll(ensureTestCameras);
 
 test("ECR-003 success: table from 768 px, cards below, for a camera manager", async ({ page }) => {
   await page.goto("/cameras");
-  await signIn(page, "admin");
   await expect(page.getByRole("link", { name: "Entrée nord" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Ajouter une caméra" })).toBeVisible();
   await checkState(page, "ecr-003-success");
@@ -25,7 +26,6 @@ test("ECR-003 success: table from 768 px, cards below, for a camera manager", as
 test("ECR-003 success: disable after confirmation, then re-enable from the list", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/cameras");
-  await signIn(page, "admin");
   const table = page.getByRole("table", { name: "Liste des caméras" });
   const row = table.getByRole("row").filter({ hasText: "Parking sud" });
   const trigger = row.getByRole("button", { name: "Actions pour Parking sud" });
@@ -58,7 +58,6 @@ test("ECR-003 success: « Page suivante » puts the cursor in the URL", async ({
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/cameras");
-  await signIn(page, "admin");
   await page.getByRole("link", { name: "Page suivante" }).click();
   await expect(page).toHaveURL(/\/cameras\?cursor=.+/);
   await expect(page.getByRole("link", { name: "Revenir au début" })).toBeVisible();
@@ -67,13 +66,16 @@ test("ECR-003 success: « Page suivante » puts the cursor in the URL", async ({
   await expect(page).toHaveURL(/\/cameras$/);
 });
 
-test("ECR-003 empty: a reader without granted cameras is told whom to ask", async ({ page }) => {
-  await page.goto("/cameras");
-  // the dev supervisor has no camera granted (the dev operator has one)
-  await signIn(page, "supervisor");
-  await expect(page.getByRole("heading", { level: 2, name: "Aucune caméra ne vous est attribuée" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ajouter une caméra" })).toHaveCount(0);
-  await checkState(page, "ecr-003-empty-reader");
+test.describe(() => {
+  test.use({ storageState: authFile("supervisor") });
+
+  test("ECR-003 empty: a reader without granted cameras is told whom to ask", async ({ page }) => {
+    await page.goto("/cameras");
+    // the dev supervisor has no camera granted (the dev operator has one)
+    await expect(page.getByRole("heading", { level: 2, name: "Aucune caméra ne vous est attribuée" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ajouter une caméra" })).toHaveCount(0);
+    await checkState(page, "ecr-003-empty-reader");
+  });
 });
 
 test("ECR-003 empty: a manager without cameras gets one add action", async ({ page }) => {
@@ -81,7 +83,6 @@ test("ECR-003 empty: a manager without cameras gets one add action", async ({ pa
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], next_cursor: null }) }),
   );
   await page.goto("/cameras");
-  await signIn(page, "admin");
   await expect(page.getByRole("heading", { level: 2, name: "Aucune caméra" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ajouter une caméra" })).toHaveCount(1);
   await checkState(page, "ecr-003-empty-writer");
@@ -96,7 +97,6 @@ test("ECR-003 error: the list cannot be loaded", async ({ page }) => {
     }),
   );
   await page.goto("/cameras");
-  await signIn(page, "admin");
   // two retries with back-off for a 5xx before the alert
   await expect(page.getByRole("alert")).toContainText("La liste des caméras n'a pas pu être chargée.", { timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
@@ -111,7 +111,6 @@ test("ECR-003 loading: skeleton rows while the list loads", async ({ page }) => 
     await route.continue();
   });
   await page.goto("/cameras");
-  await signIn(page, "admin");
   await expect(title(page)).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Chargement des caméras...");
   await checkState(page, "ecr-003-loading");

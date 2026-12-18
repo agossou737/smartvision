@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { cameraIdOf, ensureTestCameras, removeCamera } from "./cameras.ts";
-import { checkState, signIn } from "./session.ts";
+import { authFile, checkState } from "./session.ts";
+
+test.use({ storageState: authFile("admin") });
 
 // Created by the success proof and deleted for good before and after it, so every run starts clean.
 const formCamera = { code: "QA-FORM-CREE", url: "rtsp://viewer:s3cret@cam-form.test.invalid:8554/flux1" };
@@ -24,7 +26,6 @@ test.afterAll(() => removeCamera(formCamera.code));
 
 test("ECR-004 creation: empty form, the address masked until « Afficher »", async ({ page }) => {
   await page.goto("/cameras/new");
-  await signIn(page, "admin");
   await expect(page.getByRole("heading", { level: 1, name: "Ajouter une caméra" })).toBeVisible();
   await expect(sourceUrl(page)).toHaveAttribute("type", "password");
   await checkState(page, "ecr-004-create");
@@ -36,7 +37,6 @@ test("ECR-004 creation: empty form, the address masked until « Afficher »", as
 
 test("ECR-004 error: the summary lists the refused fields and takes the focus", async ({ page }) => {
   await page.goto("/cameras/new");
-  await signIn(page, "admin");
   await save(page);
   const summary = page.getByRole("alert", { name: "Corrigez les champs suivants" });
   await expect(summary).toBeFocused();
@@ -48,7 +48,6 @@ test("ECR-004 error: the summary lists the refused fields and takes the focus", 
 
 test("ECR-004 error: a code already used is refused by the server (409)", async ({ page }) => {
   await page.goto("/cameras/new");
-  await signIn(page, "admin");
   await fillNewCamera(page, "QA-ENTREE-NORD", formCamera.url);
   await save(page);
   await expect(page.getByText("Ce code est déjà utilisé par une autre caméra.")).toBeVisible();
@@ -68,7 +67,6 @@ test("ECR-004 error: the server does not answer, the entries are kept", async ({
       : route.continue(),
   );
   await page.goto("/cameras/new");
-  await signIn(page, "admin");
   await fillNewCamera(page, formCamera.code, formCamera.url);
   await save(page);
   await expect(page.getByRole("alert").filter({ hasText: "Le serveur ne répond pas." })).toBeFocused();
@@ -78,7 +76,6 @@ test("ECR-004 error: the server does not answer, the entries are kept", async ({
 
 test("ECR-004 success: create, open the raw live view, then edit and return to the list", async ({ page }) => {
   await page.goto("/cameras/new");
-  await signIn(page, "admin");
   await fillNewCamera(page, formCamera.code, formCamera.url);
   await save(page);
   // the live page belongs to Task 7: only the navigation is checked here
@@ -109,7 +106,6 @@ test("ECR-004 loading: skeleton of the three groups while the camera loads", asy
     await route.continue();
   });
   await page.goto(`/cameras/${id}/edit`);
-  await signIn(page, "admin");
   await expect(page.getByRole("status")).toContainText("Chargement de la caméra...");
   await checkState(page, "ecr-004-loading");
   release();
@@ -118,15 +114,17 @@ test("ECR-004 loading: skeleton of the three groups while the camera loads", asy
 
 test("ECR-004 empty: a camera that does not exist or is not granted", async ({ page }) => {
   await page.goto("/cameras/999999999/edit");
-  await signIn(page, "admin");
   await expect(page.getByRole("heading", { level: 1, name: "Caméra introuvable" })).toBeVisible();
   await checkState(page, "ecr-004-not-found");
 });
 
-test("ECR-004 empty: a reader is told the action is for administrators", async ({ page }) => {
-  await page.goto("/cameras/new");
-  await signIn(page, "operator");
-  await expect(page.getByRole("heading", { level: 1, name: "Action réservée aux administrateurs" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
-  await checkState(page, "ecr-004-reader");
+test.describe(() => {
+  test.use({ storageState: authFile("operator") });
+
+  test("ECR-004 empty: a reader is told the action is for administrators", async ({ page }) => {
+    await page.goto("/cameras/new");
+    await expect(page.getByRole("heading", { level: 1, name: "Action réservée aux administrateurs" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
+    await checkState(page, "ecr-004-reader");
+  });
 });

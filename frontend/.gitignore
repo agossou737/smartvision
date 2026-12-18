@@ -27,3 +27,6 @@ dist-ssr
 responsive-report/
 playwright-report/
 test-results/
+
+# saved Playwright sessions (tests/global-setup.ts)
+playwright/.auth/
