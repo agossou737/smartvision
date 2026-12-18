@@ -107,6 +107,8 @@ async def update_camera(
     await session.commit()
     await session.refresh(camera)
     await request.app.state.mediamtx.sync_camera(camera, request.app.state.settings.encryption_key_bytes)
+    if changes.get("is_enabled") is False:
+        await request.app.state.mediamtx.kick_readers([camera.id])
     return camera
 
 
@@ -131,4 +133,5 @@ async def delete_camera(
     record(session, actor=user, action=action, target_type="camera", target_id=camera_id, ip=client_ip(request))
     await session.commit()
     await request.app.state.mediamtx.sync_camera(camera, request.app.state.settings.encryption_key_bytes)
+    await request.app.state.mediamtx.kick_readers([camera_id])
     return Response(status_code=204)

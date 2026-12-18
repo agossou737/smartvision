@@ -21,6 +21,10 @@ def calls(fake) -> list[tuple[str, str]]:
     return [(request.method, request.url.path) for request in fake.requests]
 
 
+def path_calls(fake) -> list[tuple[str, str]]:
+    return [call for call in calls(fake) if call[1].startswith("/v3/config/")]
+
+
 def service_for(settings, fake) -> MediaMtxClient:
     return MediaMtxClient(settings.mediamtx_api_url, "smart-vision", MEDIAMTX_SECRET, transport=httpx.MockTransport(fake))
 
@@ -54,7 +58,7 @@ async def test_disabling_or_switching_to_file_deletes_the_path(client, login, me
     third = (await client.post("/api/v1/cameras", json=RTSP | {"code": "GATE-3"}, headers=admin.headers)).json()["id"]
     mediamtx.requests.clear()
     # An already missing path is not a failure.
-    mediamtx.reply = lambda request: httpx.Response(404)
+    mediamtx.reply = lambda request: httpx.Response(404) if "/config/" in request.url.path else httpx.Response(200, json={"pageCount": 0, "items": []})
 
     await client.patch(f"/api/v1/cameras/{first}", json={"is_enabled": False}, headers=admin.headers)
     await client.patch(
@@ -62,7 +66,7 @@ async def test_disabling_or_switching_to_file_deletes_the_path(client, login, me
     )
     await client.delete(f"/api/v1/cameras/{third}", headers=admin.headers)
 
-    assert calls(mediamtx) == [("DELETE", f"/v3/config/paths/delete/cam_{n}") for n in (first, second, third)]
+    assert path_calls(mediamtx) == [("DELETE", f"/v3/config/paths/delete/cam_{n}") for n in (first, second, third)]
     assert "mediamtx" not in caplog.text
 
 
@@ -74,7 +78,7 @@ async def test_a_permanently_deleted_camera_loses_its_path(client, login, mediam
     response = await client.delete(f"/api/v1/cameras/{camera_id}?permanent=true", headers=super_admin.headers)
 
     assert response.status_code == 204
-    assert calls(mediamtx) == [("DELETE", f"/v3/config/paths/delete/cam_{camera_id}")]
+    assert path_calls(mediamtx) == [("DELETE", f"/v3/config/paths/delete/cam_{camera_id}")]
 
 
 async def test_mediamtx_down_does_not_fail_the_camera_write(client, login, mediamtx, caplog):
@@ -198,3 +202,113 @@ async def test_shutdown_does_not_wait_for_a_hanging_resync(app, mediamtx):
             await asyncio.sleep(0.05)
 
     assert app.state.mediamtx._http.is_closed
+
+
+def session(session_id: str, path: str, state: str = "read", user: str = "") -> dict:
+    return {"id": session_id, "path": path, "state": state, "user": user}
+
+
+class LiveSessions:
+    """MediaMTX sessions of camera `camera_id`, over two listing pages per protocol; records the kicks."""
+
+    def __init__(self, camera_id: int) -> None:
+        raw, ai = f"cam_{camera_id}", f"cam_{camera_id}_ai"
+        self.pages = {
+            "webrtcsessions": [
+                [session("w-ai", ai), session("w-other", "cam_999999")],
+                [session("w-raw", raw), session("w-whip", raw, state="publish")],
+            ],
+            "rtspsessions": [
+                [session("r-publisher", raw, state="publish", user="smart-vision"), session("r-idle", raw, state="idle")],
+                [session("r-ai-engine", raw, user="smart-vision"), session("r-reader", ai)],
+            ],
+        }
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        kind, action = request.url.path.split("/")[2:4]
+        if action == "list":
+            pages = self.pages[kind]
+            return httpx.Response(200, json={"pageCount": len(pages), "items": pages[int(request.url.params.get("page", "0"))]})
+        return httpx.Response(200)
+
+
+def kicks(fake) -> list[str]:
+    return [request.url.path for request in fake.requests if "/kick/" in request.url.path]
+
+
+KICKED = ["/v3/webrtcsessions/kick/w-ai", "/v3/webrtcsessions/kick/w-raw", "/v3/rtspsessions/kick/r-reader"]
+
+
+async def test_disabling_a_camera_kicks_its_live_readers_but_not_publishers(client, login, create_camera, mediamtx):
+    camera_id = await create_camera()
+    admin = await login("SUPER_ADMIN")
+    mediamtx.reply = LiveSessions(camera_id)
+
+    response = await client.patch(f"/api/v1/cameras/{camera_id}", json={"is_enabled": False}, headers=admin.headers)
+
+    assert response.status_code == 200
+    assert kicks(mediamtx) == KICKED
+    assert all(request.method == "POST" for request in mediamtx.requests if "/kick/" in request.url.path)
+
+
+async def test_an_enabled_camera_update_kicks_nobody(client, login, create_camera, mediamtx):
+    camera_id = await create_camera()
+    admin = await login("SUPER_ADMIN")
+    mediamtx.reply = LiveSessions(camera_id)
+
+    await client.patch(f"/api/v1/cameras/{camera_id}", json={"name": "Renamed", "is_enabled": True}, headers=admin.headers)
+
+    assert kicks(mediamtx) == []
+
+
+@pytest.mark.parametrize("query", ["", "?permanent=true"])
+async def test_deleting_a_camera_kicks_its_live_readers(client, login, create_camera, mediamtx, query):
+    camera_id = await create_camera()
+    super_admin = await login("SUPER_ADMIN")
+    mediamtx.reply = LiveSessions(camera_id)
+
+    response = await client.delete(f"/api/v1/cameras/{camera_id}{query}", headers=super_admin.headers)
+
+    assert response.status_code == 204
+    assert kicks(mediamtx) == KICKED
+
+
+async def test_revoking_a_camera_kicks_its_live_readers(client, login, create_camera, mediamtx):
+    kept, revoked = await create_camera("CAM-KEPT"), await create_camera("CAM-REVOKED")
+    super_admin, operator = await login("SUPER_ADMIN"), await login("OPERATOR")
+    url = f"/api/v1/users/{operator.user_id}/cameras"
+    mediamtx.reply = LiveSessions(revoked)
+
+    await client.put(url, json={"camera_ids": [kept, revoked]}, headers=super_admin.headers)
+    assert kicks(mediamtx) == []
+    response = await client.put(url, json={"camera_ids": [kept]}, headers=super_admin.headers)
+
+    assert response.status_code == 200
+    assert kicks(mediamtx) == KICKED
+
+
+async def test_a_session_gone_before_its_kick_is_not_a_failure(client, login, create_camera, mediamtx, caplog):
+    camera_id = await create_camera()
+    admin = await login("SUPER_ADMIN")
+    live = LiveSessions(camera_id)
+    mediamtx.reply = lambda request: httpx.Response(404) if "/kick/" in request.url.path else live(request)
+
+    await client.delete(f"/api/v1/cameras/{camera_id}", headers=admin.headers)
+
+    assert kicks(mediamtx) == KICKED
+    assert "mediamtx" not in caplog.text
+
+
+async def test_mediamtx_down_does_not_fail_the_kick_trigger(client, login, create_camera, mediamtx, caplog):
+    camera_id = await create_camera()
+    admin = await login("SUPER_ADMIN")
+
+    def refuse(request):
+        raise httpx.ConnectError("connection refused", request=request)
+
+    mediamtx.reply = refuse
+
+    response = await client.delete(f"/api/v1/cameras/{camera_id}", headers=admin.headers)
+
+    assert response.status_code == 204
+    assert f"mediamtx kick of cameras [{camera_id}] failed (ConnectError)" in caplog.text

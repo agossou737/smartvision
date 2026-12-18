@@ -1,5 +1,6 @@
 import logging
 import re
+from collections.abc import Iterable
 
 import httpx
 from cryptography.exceptions import InvalidTag
@@ -19,6 +20,7 @@ class MediaMtxClient:
     """Keeps one MediaMTX path `cam_<id>` per enabled RTSP camera; FILE and WEBCAM publish to the default path."""
 
     def __init__(self, base_url: str, user: str, secret: str, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._user = user
         self._http = httpx.AsyncClient(base_url=base_url, auth=(user, secret), transport=transport, timeout=5)
 
     async def sync_camera(self, camera: Camera, encryption_key: bytes) -> None:
@@ -42,6 +44,24 @@ class MediaMtxClient:
             if _has_path(camera):
                 await self.sync_camera(camera, encryption_key)
 
+    async def kick_readers(self, camera_ids: Iterable[int]) -> None:
+        """Closes the live reads of `cam_<id>` and `cam_<id>_ai`: the hook authorizes a session only when it opens."""
+        ids = sorted(camera_ids)
+        paths = {f"cam_{camera_id}{suffix}" for camera_id in ids for suffix in ("", "_ai")}
+        if not paths:
+            return
+        try:
+            for kind in ("webrtcsessions", "rtspsessions"):
+                for item in await self._list(f"/v3/{kind}/list"):
+                    # Publishers and the service account (AI engine, publish loop) are always authorized: left alone.
+                    if item["path"] in paths and item["state"] == "read" and item["user"] != self._user:
+                        response = await self._http.post(f"/v3/{kind}/kick/{item['id']}")
+                        # 404: the session ended between the listing and the kick.
+                        if response.status_code != 404:
+                            response.raise_for_status()
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            logger.warning("mediamtx kick of cameras %s failed (%s)", ids, type(error).__name__)
+
     async def aclose(self) -> None:
         await self._http.aclose()
 
@@ -60,12 +80,16 @@ class MediaMtxClient:
         response.raise_for_status()
 
     async def _configured_ids(self) -> set[int]:
-        ids: set[int] = set()
+        items = await self._list("/v3/config/paths/list")
+        return {int(match.group(1)) for item in items if (match := CONFIGURED_PATH.fullmatch(item["name"]))}
+
+    async def _list(self, url: str) -> list[dict]:
+        items: list[dict] = []
         page, page_count = 0, 1
         while page < page_count:
-            response = await self._http.get("/v3/config/paths/list", params={"page": page})
+            response = await self._http.get(url, params={"page": page})
             response.raise_for_status()
             listing = response.json()
-            ids |= {int(match.group(1)) for item in listing["items"] if (match := CONFIGURED_PATH.fullmatch(item["name"]))}
+            items += listing["items"]
             page, page_count = page + 1, listing["pageCount"]
-        return ids
+        return items
