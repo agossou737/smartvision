@@ -37,18 +37,32 @@ async def test_operator_reads_an_assigned_enabled_camera(client, login, create_c
     assert await ask(client, action, f"cam_{camera_id}_ai", token=token) == 204
 
 
-async def test_operator_cannot_read_an_unassigned_camera(client, login, create_camera):
+@pytest.mark.parametrize("suffix", ["", "_ai"])
+async def test_operator_cannot_read_an_unassigned_camera(client, login, create_camera, suffix):
     camera_id = await create_camera()
     token = (await login("OPERATOR")).headers["Authorization"].removeprefix("Bearer ")
-    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
+    assert await ask(client, "read", f"cam_{camera_id}{suffix}", token=token) == 401
 
 
-async def test_nobody_reads_a_disabled_camera(client, login, create_camera, db_engine):
+@pytest.mark.parametrize("suffix", ["", "_ai"])
+async def test_nobody_reads_a_disabled_camera(client, login, create_camera, db_engine, suffix):
     camera_id = await create_camera()
     async with db_engine.begin() as connection:
         await connection.execute(text("UPDATE cameras SET is_enabled = false"))
     token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
-    assert await ask(client, "read", f"cam_{camera_id}", token=token) == 401
+    assert await ask(client, "read", f"cam_{camera_id}{suffix}", token=token) == 401
+
+
+@pytest.mark.parametrize("suffix", ["", "_ai"])
+async def test_nobody_reads_a_nonexistent_camera(client, login, suffix):
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", f"cam_2147483647{suffix}", token=token) == 401
+
+
+@pytest.mark.parametrize("path", ["cam_01", "cam_0", "cam_2147483648", "cam_2147483648_ai", "cam_9999999999"])
+async def test_ids_outside_the_camera_id_range_are_refused_without_a_server_error(client, login, path):
+    token = (await login("SUPER_ADMIN")).headers["Authorization"].removeprefix("Bearer ")
+    assert await ask(client, "read", path, token=token) == 401
 
 
 async def test_a_token_cannot_publish(client, login, create_camera):
@@ -123,4 +137,5 @@ async def test_lookalike_paths_of_a_real_camera_are_refused(client, login, creat
     arabic_indic = str(camera_id).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
     assert await ask(client, "read", f"cam_{camera_id}", token=token) == 204
     assert await ask(client, "read", f"cam_{camera_id}\n", token=token) == 401
+    assert await ask(client, "read", f"cam_0{camera_id}", token=token) == 401
     assert await ask(client, "read", f"cam_{arabic_indic}", token=token) == 401

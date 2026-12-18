@@ -12,7 +12,8 @@ from app.db import get_session
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-CAMERA_PATH = re.compile(r"cam_([0-9]{1,18})(_ai)?")
+CAMERA_PATH = re.compile(r"cam_([1-9][0-9]{0,9})(_ai)?")
+MAX_CAMERA_ID = 2**31 - 1  # cameras.id is int4
 
 
 class MediaMtxAuthRequest(BaseModel):
@@ -49,7 +50,7 @@ async def authorize(body: MediaMtxAuthRequest, request: Request, session: AsyncS
     if not body.token:
         raise _refused(body, "no_token")
     match = CAMERA_PATH.fullmatch(body.path)
-    if not match:
+    if not match or int(match.group(1)) > MAX_CAMERA_ID:
         raise _refused(body, "path")
     try:
         current = await authenticate(body.token, request.app, session)
