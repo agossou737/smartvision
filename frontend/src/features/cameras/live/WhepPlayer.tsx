@@ -16,6 +16,8 @@ type Props = {
   canManage: boolean;
   stream: StreamKind;
   onStreamChange: (stream: StreamKind) => void;
+  /** Called once the read is refused, to reload the camera. */
+  onDenied: () => void;
 };
 
 const subscribeFullscreen = (onChange: () => void) => {
@@ -25,7 +27,7 @@ const subscribeFullscreen = (onChange: () => void) => {
 const isFullscreen = () => Boolean(document.fullscreenElement);
 
 /** ECR-005 player: the WHEP video with its states in the frame, the stream choice, the mode sentence and full screen. */
-export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, onStreamChange }: Props) {
+export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, onStreamChange, onDenied }: Props) {
   const { t } = useTranslation();
   // RM-010: a disabled camera gets no WHEP request
   const player = usePlayerState(enabled ? whepUrl(cameraId, stream) : null);
@@ -33,10 +35,16 @@ export function WhepPlayer({ cameraId, cameraName, enabled, canManage, stream, o
   const container = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const isPlaying = player.state.kind === "playing";
+  const isDenied = player.state.kind === "denied";
 
   useEffect(() => {
     if (video.current) video.current.srcObject = player.stream;
   }, [player.stream]);
+
+  // a camera disabled or revoked during the session is refused too: its reloaded detail says which, in terms the user can act on
+  useEffect(() => {
+    if (isDenied) onDenied();
+  }, [isDenied, onDenied]);
 
   const toggleFullscreen = () => void (document.fullscreenElement ? document.exitFullscreen() : container.current?.requestFullscreen());
 

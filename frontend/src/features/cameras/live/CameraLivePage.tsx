@@ -56,6 +56,7 @@ export function CameraLivePage() {
         canManage={canManageCameras}
         stream={stream}
         onStreamChange={(next) => setSearch({ stream: next }, { replace: true })}
+        onDenied={camera.refetch}
       />
     </>
   );

@@ -72,6 +72,23 @@ function renderPage(url: string, canManage = false) {
   return router;
 }
 
+/** WHEP refuses every read; the camera detail answers `first`, then `after` (the camera disabled or revoked meanwhile). */
+function stubRefusedRead(after: { body: object; status: number }) {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      calls.push({ method: request.method, url: request.url, headers: request.headers });
+      if (request.url.endsWith("/whep")) return new Response(null, { status: 401 });
+      const { body, status } = calls.length === 1 ? { body: camera, status: 200 } : after;
+      const type = status === 200 ? "application/json" : "application/problem+json";
+      return new Response(JSON.stringify(body), { status, headers: { "content-type": type } });
+    }),
+  );
+  return calls;
+}
+
 const whepCalls = (calls: Call[]) => calls.filter((c) => c.url.endsWith("/whep"));
 const aiText = "Annoté, jusqu'à 10 images par seconde : boîtes, numéros et états des véhicules à la cadence d'analyse.";
 const rawText = "Brut, cadence d'origine de la caméra, sans annotation.";
@@ -134,6 +151,20 @@ describe("CameraLivePage", () => {
     renderPage("/cameras/7/live");
     expect(await screen.findByRole("heading", { level: 1, name: "Caméra introuvable" })).toBeTruthy();
     expect(whepCalls(calls)).toEqual([]);
+  });
+
+  it("rechecks the camera after a refused read and shows « Caméra désactivée » when it was disabled meanwhile", async () => {
+    const calls = stubRefusedRead({ body: { ...camera, is_enabled: false }, status: 200 });
+    renderPage("/cameras/7/live");
+    expect(await screen.findByRole("heading", { level: 2, name: "Caméra désactivée" })).toBeTruthy();
+    expect(screen.queryByText("Accès au flux refusé")).toBeNull();
+    expect(calls.filter((c) => c.url.endsWith("/api/v1/cameras/7"))).toHaveLength(2);
+  });
+
+  it("rechecks the camera after a refused read and shows « Caméra introuvable » when it was revoked meanwhile", async () => {
+    stubRefusedRead({ body: { type: "about:blank", title: "Not Found", status: 404 }, status: 404 });
+    renderPage("/cameras/7/live");
+    expect(await screen.findByRole("heading", { level: 1, name: "Caméra introuvable" })).toBeTruthy();
   });
 
   it("offers « Modifier la caméra » to camera managers only", async () => {
