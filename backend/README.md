@@ -46,7 +46,9 @@ MediaMTX délègue chaque action (publication, lecture, API de contrôle) à `PO
 - `/internal/mediamtx/auth` n'est pas sous `/api/v1`, n'apparaît pas dans le contrat et ne doit jamais être exposé hors du réseau interne.
 - Chaque écriture d'une caméra RTSP activée crée ou retire son chemin `cam_<id>` par l'API de contrôle, et le démarrage de l'API resynchronise tous les chemins. Un redémarrage de MediaMTX seul les laisse absents jusqu'au prochain démarrage de l'API. Les caméras FILE et WEBCAM et les chemins `_ai` attendent un publieur.
 
-Sous Linux, `extra_hosts` fait pointer `host.docker.internal` vers l'hôte, mais l'appel arrive par le pont Docker et non par `127.0.0.1` : l'API doit écouter sur une adresse joignable depuis ce pont (par exemple `--host 0.0.0.0`, port 8001 fermé vers l'extérieur par le pare-feu).
+Sous Linux, `extra_hosts` fait pointer `host.docker.internal` vers l'hôte, mais l'appel arrive par le pont Docker et non par `127.0.0.1` : l'API doit écouter sur la passerelle de ce pont, jamais sur `0.0.0.0` (elle exposerait `/internal/mediamtx/auth` au réseau). Par exemple `--host 172.17.0.1` pour le pont par défaut, ou la passerelle du réseau compose : `docker network inspect smart-vision_default --format '{{(index .IPAM.Config 0).Gateway}}'`.
+
+Chaque désactivation ou suppression d'une caméra, et chaque retrait d'un droit (`PUT /api/v1/users/{id}/cameras`), ferme aussi par l'API de contrôle les lectures en cours de `cam_<id>` et `cam_<id>_ai` : le hook n'est consulté qu'à l'ouverture d'une session. Les publieurs et le compte de service ne sont pas coupés. Un refus du hook est journalisé (action, chemin, protocole, IP, motif), jamais l'utilisateur, le mot de passe ni le jeton.
 
 ## Comptes de développement
 
