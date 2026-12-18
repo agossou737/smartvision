@@ -124,6 +124,21 @@ test("ECR-005 error: a refused read renews the token once, then « Accès au flu
   expect(posts).toBe(2);
 });
 
+test("ECR-005 empty: a camera disabled during the session is refused, then said disabled", async ({ page }) => {
+  let details = 0;
+  await page.route(whep, (route) => route.fulfill({ status: 401, headers: cors }));
+  await page.route(`**/api/v1/cameras/${fileCamera}`, async (route) => {
+    const response = await route.fetch();
+    const camera = await response.json();
+    await route.fulfill({ response, json: details++ === 0 ? camera : { ...camera, is_enabled: false } });
+  });
+  await page.goto(`/cameras/${fileCamera}/live`);
+  await expect(page.getByRole("heading", { level: 2, name: "Caméra désactivée" })).toBeVisible();
+  await expect(status(page)).toHaveText("Caméra désactivée");
+  expect(details).toBe(2);
+  await checkState(page, "ecr-005-disabled-during-session");
+});
+
 test("ECR-005 error: a failing server loses the connection and counts down to the next attempt", async ({ page }) => {
   await page.route(whep, (route) => route.fulfill({ status: 500, headers: cors }));
   await page.goto(`/cameras/${fileCamera}/live`);
