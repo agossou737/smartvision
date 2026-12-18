@@ -78,8 +78,43 @@ async def test_auth_never_logs_secrets(client, login, create_camera, caplog):
     token = (await login("OPERATOR")).headers["Authorization"].removeprefix("Bearer ")
     with caplog.at_level(logging.DEBUG):
         await ask(client, "read", f"cam_{camera_id}", token=token)
-        await ask(client, "publish", "cam_1", user="smart-vision", password="wrong-password-value")
+        await ask(client, "publish", "cam_1", user="intruder-name", password="wrong-password-value")
+        await ask(client, "read", "cam_999999", token=token)
     assert token not in caplog.text and MEDIAMTX_SECRET not in caplog.text and "wrong-password-value" not in caplog.text
+    assert "intruder-name" not in caplog.text
+    assert len(refusals(caplog)) == 3
+
+
+def refusals(caplog) -> list[str]:
+    return [record.getMessage() for record in caplog.records if record.getMessage().startswith("mediamtx auth refused")]
+
+
+async def test_each_refusal_is_logged_once_with_its_reason(client, login, create_camera, db_engine, caplog):
+    granted, other, disabled = await create_camera("CAM-A"), await create_camera("CAM-B"), await create_camera("CAM-C")
+    async with db_engine.begin() as connection:
+        await connection.execute(text("UPDATE cameras SET is_enabled = false WHERE id = :id"), {"id": disabled})
+    operator = await login("OPERATOR")
+    await operator.grant(granted, disabled)
+    token = operator.headers["Authorization"].removeprefix("Bearer ")
+    service = (await login("AI_ENGINE")).headers["Authorization"].removeprefix("Bearer ")
+    asked = {"protocol": "webrtc", "ip": "192.0.2.7"}
+
+    await ask(client, "publish", f"cam_{granted}", token=token, **asked)
+    await ask(client, "read", f"cam_{granted}", **asked)
+    await ask(client, "read", "cam_1\nmediamtx auth refused: forged", token=token, **asked)
+    await ask(client, "read", f"cam_{granted}", token="not-a-jwt", **asked)
+    await ask(client, "read", f"cam_{granted}", token=service, **asked)
+    await ask(client, "read", f"cam_{other}_ai", token=token, **asked)
+    await ask(client, "read", f"cam_{disabled}", token=token, **asked)
+    await ask(client, "read", f"cam_{granted}_ai", token=token, **asked)
+
+    reasons = [message.rsplit("reason=", 1)[1] for message in refusals(caplog)]
+    assert reasons == ["action", "no_token", "path", "token", "service_token", "camera", "disabled"]
+    assert refusals(caplog)[3] == (
+        f"mediamtx auth refused: action='read' path='cam_{granted}' protocol='webrtc' ip='192.0.2.7' reason=token"
+    )
+    assert "'cam_1\\nmediamtx auth refused: forged'" in refusals(caplog)[2]
+    assert all(record.levelname == "WARNING" for record in caplog.records if record.getMessage().startswith("mediamtx auth"))
 
 
 async def test_lookalike_paths_of_a_real_camera_are_refused(client, login, create_camera):

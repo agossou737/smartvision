@@ -1,3 +1,4 @@
+import logging
 import re
 import secrets
 
@@ -9,6 +10,7 @@ from app.api.deps import authenticate, camera_for
 from app.core.problems import ProblemError, Unauthorized
 from app.db import get_session
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 CAMERA_PATH = re.compile(r"cam_([0-9]{1,18})(_ai)?")
 
@@ -29,21 +31,36 @@ def _is_service(body: MediaMtxAuthRequest, settings) -> bool:
     )
 
 
+def _refused(body: MediaMtxAuthRequest, reason: str) -> Unauthorized:
+    # %r on every field: a forged path cannot inject a line; never the user, password or token.
+    logger.warning(
+        "mediamtx auth refused: action=%r path=%r protocol=%r ip=%r reason=%s", body.action, body.path, body.protocol, body.ip, reason
+    )
+    return Unauthorized()
+
+
 @router.post("/internal/mediamtx/auth", status_code=204, include_in_schema=False)
 async def authorize(body: MediaMtxAuthRequest, request: Request, session: AsyncSession = Depends(get_session)) -> Response:
-    """MediaMTX external auth hook: every refusal is a bare 401 so nothing reveals why."""
+    """MediaMTX external auth hook: every refusal is a bare 401 so nothing reveals why; only the log says it."""
     if _is_service(body, request.app.state.settings):
         return Response(status_code=204)
+    if body.action not in ("read", "playback"):
+        raise _refused(body, "action")
+    if not body.token:
+        raise _refused(body, "no_token")
     match = CAMERA_PATH.fullmatch(body.path)
-    if body.action not in ("read", "playback") or not body.token or not match:
-        raise Unauthorized()
+    if not match:
+        raise _refused(body, "path")
     try:
         current = await authenticate(body.token, request.app, session)
-        if current.principal.is_service:
-            raise Unauthorized()
+    except ProblemError:
+        raise _refused(body, "token") from None
+    if current.principal.is_service:
+        raise _refused(body, "service_token")
+    try:
         camera = await camera_for(int(match.group(1)), current, session)
     except ProblemError:
-        raise Unauthorized() from None
+        raise _refused(body, "camera") from None
     if not camera.is_enabled:
-        raise Unauthorized()
+        raise _refused(body, "disabled")
     return Response(status_code=204)
