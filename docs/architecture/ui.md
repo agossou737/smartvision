@@ -310,7 +310,7 @@ Socle WCAG 2.2 AA de `data-states-a11y.md` sur chaque écran, en plus de ce que 
 5. Après création, ouverture du direct en flux brut pour vérifier l'image.
 6. "Flux indisponible" : nouvelle tentative toutes les 15 s, sans limite, onglet visible seulement.
 7. Expiration de la session Keycloak : la page est démontée et le direct s'arrête.
-8. Adresse de la source masquée par défaut (champ de type mot de passe avec bouton "Afficher").
+8. Adresse de la source masquée par défaut (champ texte masqué en CSS avec bouton "Afficher", jamais de type mot de passe : le navigateur proposerait d'enregistrer ou de préremplir les identifiants ; masquage pris en charge à partir de Firefox 114).
 9. Pas de sélecteur de langue en 9a : interface en français, miroir `en` tenu pour la vérification i18n.
 10. Types projet `cameraCode`, `sourceUrl`, `integer`, `decimal` ajoutés à `src/lib/inputs.ts`.
 11. Pagination "Page suivante" avec curseur dans l'URL, retour par le navigateur.

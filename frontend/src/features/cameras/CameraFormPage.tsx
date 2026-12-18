@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fieldAttrs, guard, sanitize } from "@/lib/inputs";
+import { cn } from "@/lib/utils";
 import { cameraSchema } from "./cameraSchema";
 import { useCamera, useSaveCamera } from "./useCameras";
 
@@ -357,11 +358,14 @@ function SourceFieldSet({ camera }: { camera: CameraEditView | null }) {
             <div className="flex gap-2">
               <Input
                 id="source_url"
-                type={revealed ? "text" : "password"}
+                // never a password field: browsers would offer to save the credentials it carries, or autofill another camera's
+                type="text"
                 required={urlRequired}
                 {...fieldAttrs.sourceUrl}
+                data-1p-ignore
+                data-lpignore="true"
                 {...url}
-                className="min-h-11 bg-background font-mono"
+                className={cn("min-h-11 bg-background font-mono", !revealed && "text-security-disc")}
                 aria-invalid={urlError ? true : undefined}
                 aria-describedby={urlError ? "source_url-help source_url-error" : "source_url-help"}
                 onBlur={(event) => {

@@ -27,12 +27,15 @@ test.afterAll(() => removeCamera(formCamera.code));
 test("ECR-004 creation: empty form, the address masked until « Afficher »", async ({ page }) => {
   await page.goto("/cameras/new");
   await expect(page.getByRole("heading", { level: 1, name: "Ajouter une caméra" })).toBeVisible();
-  await expect(sourceUrl(page)).toHaveAttribute("type", "password");
+  // masked by CSS, never a password field the browser would offer to save
+  await expect(sourceUrl(page)).toHaveAttribute("type", "text");
+  await expect(sourceUrl(page)).toHaveCSS("-webkit-text-security", "disc");
   await checkState(page, "ecr-004-create");
   await page.getByRole("button", { name: "Afficher", exact: true }).click();
-  await expect(sourceUrl(page)).toHaveAttribute("type", "text");
+  await expect(sourceUrl(page)).toHaveCSS("-webkit-text-security", "none");
   await page.getByRole("button", { name: "Masquer", exact: true }).click();
-  await expect(sourceUrl(page)).toHaveAttribute("type", "password");
+  await expect(sourceUrl(page)).toHaveAttribute("type", "text");
+  await expect(sourceUrl(page)).toHaveCSS("-webkit-text-security", "disc");
 });
 
 test("ECR-004 error: the summary lists the refused fields and takes the focus", async ({ page }) => {

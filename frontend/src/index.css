@@ -8,6 +8,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Masks a text field without making it a password field (no save or autofill prompt); Firefox 114+. */
+@utility text-security-disc {
+  -webkit-text-security: disc;
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);

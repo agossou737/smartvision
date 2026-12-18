@@ -111,14 +111,22 @@ const mutationCacheText = (queryClient: QueryClient) =>
   JSON.stringify(queryClient.getMutationCache().getAll().map((m) => m.state));
 
 describe("CameraFormPage, creation", () => {
-  it("masks the source address by default and « Afficher » reveals it", async () => {
+  it("masks the source address by default and « Afficher » reveals it, never as a password field", async () => {
     stubApi();
     renderPage("/cameras/new");
-    expect(sourceUrl().getAttribute("type")).toBe("password");
+    // a password field would make the browser offer to save the camera credentials, or autofill them (RM-007)
+    const field = sourceUrl();
+    expect(field.getAttribute("type")).toBe("text");
+    expect(field.getAttribute("autocomplete")).toBe("off");
+    expect(field.getAttribute("data-1p-ignore")).not.toBeNull();
+    expect(field.getAttribute("data-lpignore")).toBe("true");
+    expect(field.classList.contains("text-security-disc")).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Afficher" }));
     expect(sourceUrl().getAttribute("type")).toBe("text");
+    expect(sourceUrl().classList.contains("text-security-disc")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Masquer" }));
-    expect(sourceUrl().getAttribute("type")).toBe("password");
+    expect(sourceUrl().getAttribute("type")).toBe("text");
+    expect(sourceUrl().classList.contains("text-security-disc")).toBe(true);
   });
 
   it("creates the camera with POST, then opens its raw live view", async () => {
