@@ -14,7 +14,7 @@ pnpm install
 pnpm exec playwright install chromium   # navigateur des preuves 2 et 3
 ```
 
-`.env.development` ne contient que des valeurs publiques (toute variable `VITE_` finit dans le bundle) : URL de l'API, de Keycloak et de MediaMTX (`VITE_MEDIAMTX_URL`, par défaut `http://127.0.0.1:8889`). Aucun secret n'y va. Vite ne le lit qu'en mode développement (`pnpm dev`, Playwright) : un build de production reçoit ses `VITE_*` de l'environnement. `frontend/.env` reste ignoré par git.
+`.env.development` ne contient que des valeurs publiques (toute variable `VITE_` finit dans le bundle) : URL de l'API, de Keycloak et de MediaMTX (`VITE_MEDIAMTX_URL`, par défaut `http://127.0.0.1:8889`). Aucun secret n'y va. Vite ne le lit qu'en mode développement (`pnpm dev`, Playwright) : un build de production reçoit ses `VITE_*` de l'environnement, et `pnpm build` s'arrête en nommant celles qui manquent. `frontend/.env` reste ignoré par git.
 
 ## Lancer
 
