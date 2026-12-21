@@ -139,3 +139,17 @@ async def test_lookalike_paths_of_a_real_camera_are_refused(client, login, creat
     assert await ask(client, "read", f"cam_{camera_id}\n", token=token) == 401
     assert await ask(client, "read", f"cam_0{camera_id}", token=token) == 401
     assert await ask(client, "read", f"cam_{arabic_indic}", token=token) == 401
+
+
+async def test_the_service_user_name_with_a_wrong_secret_is_refused_even_with_a_granted_token(client, login, create_camera, caplog):
+    # otherwise the session would carry the service user name, which kick_readers leaves alone
+    camera_id = await create_camera()
+    operator = await login("OPERATOR")
+    await operator.grant(camera_id)
+    token = operator.headers["Authorization"].removeprefix("Bearer ")
+
+    status = await ask(client, "read", f"cam_{camera_id}", user="smart-vision", password="anything", token=token)
+
+    assert status == 401
+    assert [message.rsplit("reason=", 1)[1] for message in refusals(caplog)] == ["service_user"]
+    assert "anything" not in caplog.text
