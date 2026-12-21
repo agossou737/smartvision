@@ -100,6 +100,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // jsdom has no Fullscreen API: drop the stubs some tests define
+  Reflect.deleteProperty(document, "fullscreenEnabled");
+  Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
 });
 
 describe("CameraLivePage", () => {
@@ -184,15 +187,24 @@ describe("CameraLivePage", () => {
     expect(screen.queryByRole("button", { name: "Plein écran" })).toBeNull();
   });
 
-  it("handles a refused full screen request", async () => {
+  it("handles a refused full screen request and keeps the button usable", async () => {
     Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
-    const refused = Promise.reject(new TypeError("Permissions check failed"));
-    const handled = vi.spyOn(refused, "catch");
-    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: () => refused });
+    // a plain function: vi.fn would itself handle the returned rejection by tracking its result
+    let requests = 0;
+    const request = () => {
+      requests += 1;
+      return Promise.reject(new TypeError("Permissions check failed"));
+    };
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: request });
     stubNetwork();
     renderPage("/cameras/7/live");
-    await userEvent.click(await screen.findByRole("button", { name: "Plein écran" }));
-    expect(handled).toHaveBeenCalledTimes(1);
+    const button = await screen.findByRole("button", { name: "Plein écran" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    // an unhandled rejection here makes the Vitest run exit 1
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(requests).toBe(2);
+    expect(screen.getByRole("button", { name: "Plein écran" })).toBe(button);
   });
 
   it("offers « Modifier la caméra » to camera managers only", async () => {
