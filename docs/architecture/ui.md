@@ -188,7 +188,7 @@ La navigation est une liste d'entrées déclarées avec leur route et les rôles
 - **Appels** : création `POST /api/v1/cameras` ; modification `GET /api/v1/cameras/{id}` puis `PATCH` avec les seuls champs modifiés ; un lecteur qui ouvre la route voit `Empty` "Action réservée aux administrateurs", "Votre rôle permet de consulter les caméras, pas de les modifier.", lien "Retour aux caméras".
 - **Éléments** : `h1` "Ajouter une caméra" ou "Modifier la caméra <nom>" ; trois `FieldSet` ; barre d'actions avec "Enregistrer" (principal) à gauche de "Annuler" (`outline`) ; un seul envoi à la fois (bouton désactivé et libellé "Enregistrement..." pendant la requête).
 
-Les données de ce formulaire ne figurent pas au catalogue de `forms-ux.md` (ni NPI, ni téléphone, ni montant). Quatre types projet sont proposés, à ajouter à `src/lib/inputs.ts` avec leur test :
+Quatre types de champ propres au projet sont définis dans `src/lib/inputs.ts`, avec leur test :
 
 | Type projet | Attributs | Nettoyage à la saisie (et garde `beforeinput`) | Affichage |
 | --- | --- | --- | --- |
@@ -292,7 +292,7 @@ Socle WCAG 2.2 AA de `data-states-a11y.md` sur chaque écran, en plus de ce que 
 - libellé visible et lié pour chaque champ, aide hors du placeholder, "(facultatif)" au lieu d'astérisques ;
 - focus visible partout ; ordre de focus égal à l'ordre de lecture ; focus sur le `h1` après chaque changement de route ; élément focalisé jamais masqué par l'en-tête collant (2.4.11) ;
 - couleur jamais seule : badges avec texte, erreurs avec texte, états du lecteur avec titre ;
-- contrastes des paires du thème ASIN ; aucune couleur hors jetons ;
+- contrastes des paires du thème ; aucune couleur hors jetons ;
 - régions vivantes : erreurs bloquantes en `role="alert"`, états du lecteur et confirmations en `role="status"` ;
 - cibles de 44 px sous 768 px (`min-h-11` sur `Button` et `Input` à l'appel) ;
 - icônes seules avec `aria-label` ou texte masqué (déclencheurs de menu, `SidebarTrigger`) ;

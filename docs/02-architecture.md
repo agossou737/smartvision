@@ -344,7 +344,7 @@ smart-vision/
 │       ├── hooks/
 │       ├── lib/                    # types de champs, utilitaires
 │       ├── locales/                # fr (source), en
-│       └── styles/                 # thème ASIN
+│       └── styles/                 # thème (jetons de couleur et polices)
 ├── infrastructure/
 │   ├── docker/                     # Dockerfiles et variantes CPU / GPU
 │   ├── nginx/
@@ -399,16 +399,16 @@ Stockage des médias : le volume dépend de la conservation. Il faut compter env
 
 - **Développement local sans Docker** : PostgreSQL, Redis, MediaMTX et Keycloak via `docker compose up` (dépendances seules), puis `ai-engine`, `backend` et `frontend` lancés en natif (environnement virtuel Python `.venv`, `npm run dev`).
 - **Serveur Ubuntu unique** : `docker compose up -d`, avec `docker-compose.gpu.yml` si un GPU est présent.
-- **Production ASIN** (phase 11) : Kubernetes on-premises, images construites par GitLab CI et poussées dans Harbor, volumes Longhorn pour PostgreSQL et les médias, placement sur le cluster mutualisé (services standards) avec isolation par namespace, nœuds GPU étiquetés pour `ai-engine`.
+- **Production** (phase 11) : Kubernetes on-premises, images construites par GitLab CI et poussées dans Harbor, volumes Longhorn pour PostgreSQL et les médias, placement sur le cluster mutualisé (services standards) avec isolation par namespace, nœuds GPU étiquetés pour `ai-engine`.
 
 ## 2.11 Écarts assumés avec le cahier des charges
 
 | Cahier des charges | Retenu | Raison |
 | --- | --- | --- |
 | Python 3.11 | Python 3.14 | Décision du porteur de projet ; toutes les dépendances publient des wheels 3.14, et NumPy 2.5 exige déjà Python 3.12 ou plus |
-| Git et GitHub | GitLab et GitLab CI | Standard ASIN |
-| Docker Compose comme déploiement | Compose pour le développement et un site unique ; Kubernetes, Harbor et Longhorn pour la production | Standard ASIN on-premises |
-| JWT et mots de passe Argon2id gérés par l'application | Keycloak émet les JWT et hache les mots de passe ; l'API les valide | Pile de référence ASIN ; pas de gestion de mots de passe maison |
+| Git et GitHub | GitLab et GitLab CI | Standard de l'infrastructure cible |
+| Docker Compose comme déploiement | Compose pour le développement et un site unique ; Kubernetes, Harbor et Longhorn pour la production | Standard de l'infrastructure on-premises cible |
+| JWT et mots de passe Argon2id gérés par l'application | Keycloak émet les JWT et hache les mots de passe ; l'API les valide | Pile de référence de l'infrastructure cible ; pas de gestion de mots de passe maison |
 | Tables `users` et `roles` portant l'authentification | Miroir léger de Keycloak, sans secrets, plus `user_camera_access` | Keycloak est la source de vérité des identités |
 | ByteTrack via Supervision | `trackers.ByteTrackTracker` (même algorithme, même éditeur) | `sv.ByteTrack` a été retiré de Supervision à partir de la 0.31 |
 | 7 services indépendants | 4 composants déployables, modules séparés dans `ai-engine` | Éviter de faire transiter les images entre services |

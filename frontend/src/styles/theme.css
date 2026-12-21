@@ -1,17 +1,7 @@
 /*
- * ASIN default theme for shadcn/ui and shadcn-vue on Tailwind v4.
- * Import this file as is from the project's global CSS, after "@import 'tailwindcss'".
- * shadcn init writes its own :root and .dark blocks into that global CSS: delete those two
- * blocks and the --font-sans line of its @theme inline block (keep the rest of @theme inline,
- * @custom-variant dark, @layer base and the shadcn imports), otherwise the later neutral
- * values override this theme. Replace the generated font import (fontsource geist on React, a
- * Google Fonts URL on shadcn-vue, which violates the sovereignty rule) by the three fontsource
- * imports named in the ui skill, and neutralise the font key of components.json (remove it on
- * React, set it to an empty string on Vue) so that later adds do not re-inject it.
- * Do not edit it. A ministry theme redefines the same variables in its own file,
- * imported after this one (for example theme.ministere-sante.css).
+ * Smart Vision theme for shadcn/ui on Tailwind v4, imported from src/index.css. Do not edit.
  * Colours are oklch. Primary is #4471C4. Fonts: Public Sans Variable for text, IBM Plex Mono for
- * identifiers (NPI, references, amounts), both self-hosted through fontsource (OFL); the family names
+ * identifiers (camera codes, references), both self-hosted through fontsource (OFL); the family names
  * below must match the faces those packages register, or the browser silently falls back to system-ui.
  * Text pairs below were checked at 4.5:1 or better and --input against --background at 3:1 (WCAG 2.2 AA).
  */

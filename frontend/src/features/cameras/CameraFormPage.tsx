@@ -89,7 +89,7 @@ function CameraForm({ camera }: { camera: CameraEditView | null }) {
   const form = useForm({
     resolver: zodResolver(cameraSchema(camera?.sourceType ?? null)),
     defaultValues: camera?.values ?? emptyCamera,
-    // validate a field when it is first left, then on every change (forms-ux, rule 1)
+    // validate a field when it is first left, then on every change
     mode: "onTouched",
     reValidateMode: "onChange",
     // the error summary takes the focus instead

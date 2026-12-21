@@ -226,4 +226,4 @@ Les tables et les index sont ceux de `docs/03-modele-donnees.md`, plus `retentio
 - [ ] Obtenir un vrai jeton Keycloak pour `admin` (client `smart-vision-dev-cli`), créer une caméra, une zone et une place, lire `/layout`, puis vérifier qu'un jeton `operator` sans accès reçoit 404 sur cette caméra.
 - [ ] Ouvrir `/docs` (OpenAPI) et vérifier que toutes les routes y figurent.
 - [ ] Rédiger `backend/README.md` en français (installation, `.env`, migration, tests, comptes de développement), mettre à jour le `README.md` racine (état) et `docs/02-architecture.md` (référence logique `alerts.event_id`, partition `DEFAULT`, protocole WebSocket).
-- [ ] Lancer `.venv/bin/pytest -q` en entier, puis faire une relecture du code (`asin-harness:python-reviewer`) et `/security` (le backend touche à l'authentification et à l'exposition d'API) ; proposer le commit.
+- [ ] Lancer `.venv/bin/pytest -q` en entier, puis faire une relecture du code (revue Python) et `/security` (le backend touche à l'authentification et à l'exposition d'API) ; proposer le commit.

@@ -46,7 +46,6 @@ Le lecteur lit `cam_<id>_ai` (annoté) ou `cam_<id>` (brut) en WHEP sur MediaMTX
 ```bash
 pnpm test                       # node:test (types de champs) et Vitest
 pnpm lint
-python3 ~/.claude/asin-harness/skills/tailwind-v4-responsive/scripts/audit_tailwind.py .   # preuve 1
 node scripts/auth-state.mjs http://localhost:5181 admin /tmp/admin.json                    # session pour la preuve 2
 STORAGE_STATE=/tmp/admin.json node scripts/responsive-check.mjs http://localhost:5181 /cameras   # preuve 2, serveur lancé
 pnpm exec playwright test      # preuve 3, serveur arrêté : Playwright lance le sien

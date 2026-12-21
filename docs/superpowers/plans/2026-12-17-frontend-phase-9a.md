@@ -34,7 +34,7 @@
   - tout le reste : 401. Le backend ne journalise ni jeton ni mot de passe.
 - `/internal/mediamtx/auth` n'est pas sous `/api/v1` ; Nginx ne l'exposera pas (phase 11).
 - Le secret de service apparaît dans l'URL RTSP d'`ai-engine` et du script de publication. `describe_source` le masque dans les journaux. Son affichage dans `ps` est le point reporté en phase 11.
-- Frontend : les règles FE-1 à FE-7 de `rules/frontend.md` et le skill `asin-harness:ui`, avec ses cinq preuves par écran. Les textes sont en français par i18n, les identifiants en anglais. Le jeton reste en mémoire seulement.
+- Frontend : les règles frontend du projet (FE-1 à FE-7), avec cinq preuves par écran. Les textes sont en français par i18n, les identifiants en anglais. Le jeton reste en mémoire seulement.
 - Aucun appel hors du périmètre : polices auto-hébergées (`@fontsource`), aucun CDN.
 - Les fichiers `.env` locaux (racine et `backend/`) reçoivent des secrets de développement aléatoires générés sur la machine. Ils ne sont jamais versionnés ni affichés.
 - Identifiants, journaux et messages d'erreur en anglais ; documentation en français ; pas de tiret cadratin ni d'emoji ; commits Conventional Commits sans attribution.
@@ -134,7 +134,7 @@ Les tests utilisent `httpx.MockTransport`, qui enregistre les requêtes. Avant d
 
 ### Task 4: socle du frontend, session et coque (ECR-001, ECR-002)
 
-**Fichiers :** créer `frontend/` en suivant la liste « Setup, once per project » du skill `asin-harness:ui`, cochée ligne par ligne dans le registre (Vite React TS, alias `@`, port 5181, Tailwind v4, shadcn radix-nova, thème ASIN et polices auto-hébergées, i18n fr/en, `src/lib/inputs.ts` et son test, TanStack Query, client généré depuis `../docs/architecture/openapi.json`, Playwright et axe, scripts de contrôle). Puis `src/api/client.ts`, `src/api/mappers.ts`, `src/auth/keycloak.ts` et `src/features/shell/`.
+**Fichiers :** créer `frontend/` en suivant la liste « Setup, once per project » des règles d'interface, cochée ligne par ligne dans le registre (Vite React TS, alias `@`, port 5181, Tailwind v4, shadcn radix-nova, thème et polices auto-hébergées, i18n fr/en, `src/lib/inputs.ts` et son test, TanStack Query, client généré depuis `../docs/architecture/openapi.json`, Playwright et axe, scripts de contrôle). Puis `src/api/client.ts`, `src/api/mappers.ts`, `src/auth/keycloak.ts` et `src/features/shell/`.
 
 **Interfaces produites :**
 - `src/auth/keycloak.ts` : `initAuth(): Promise<Keycloak>` (`onLoad: "login-required"`, `pkceMethod: "S256"`, sans `checkLoginIframe`) et `getToken(): Promise<string>` (`updateToken(30)` ; un échec signale l'expiration de session au store d'état de session).
@@ -150,7 +150,7 @@ Les tests utilisent `httpx.MockTransport`, qui enregistre les requêtes. Avant d
 - [ ] **Étape 2 :** `pnpm test` : échec.
 - [ ] **Étape 3 :** implémenter selon ECR-001 et ECR-002.
 - [ ] **Étape 4 :** les cinq preuves du skill `ui` pour ECR-001 et ECR-002, sorties collées. Les specs axe se connectent par le vrai Keycloak local avec les comptes de développement du realm. Revue des captures contre la section 0 de `ui.md`.
-- [ ] **Étape 5 :** commits `build(frontend): scaffold the dashboard with the asin ui stack`, puis `feat(frontend): add keycloak session and app shell`.
+- [ ] **Étape 5 :** commits `build(frontend): scaffold the dashboard`, puis `feat(frontend): add keycloak session and app shell`.
 
 ### Task 5: liste des caméras (ECR-003)
 
