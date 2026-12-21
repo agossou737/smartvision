@@ -1,0 +1,210 @@
+{
+  "title": "[en] Caméras",
+  "add": "[en] Ajouter une caméra",
+  "caption": "[en] Liste des caméras",
+  "loading": "[en] Chargement des caméras...",
+  "columns": {
+    "code": "[en] Code",
+    "name": "[en] Nom",
+    "source": "[en] Source",
+    "location": "[en] Lieu",
+    "activation": "[en] Activation",
+    "actions": "[en] Actions"
+  },
+  "source_types": {
+    "RTSP": "[en] Caméra IP (RTSP)",
+    "FILE": "[en] Fichier vidéo",
+    "WEBCAM": "[en] Webcam"
+  },
+  "enabled": "[en] Active",
+  "disabled": "[en] Désactivée",
+  "actions": {
+    "trigger": "[en] Actions pour {{name}}",
+    "live": "[en] Voir le direct",
+    "edit": "[en] Modifier",
+    "disable": "[en] Désactiver",
+    "enable": "[en] Réactiver"
+  },
+  "disable_dialog": {
+    "title": "[en] Désactiver la caméra {{name}} ?",
+    "text": "[en] L'analyse et le direct de cette caméra s'arrêtent pour tous les utilisateurs. Vous pourrez la réactiver depuis cette liste.",
+    "confirm": "[en] Désactiver",
+    "cancel": "[en] Annuler"
+  },
+  "empty_writer": {
+    "title": "[en] Aucune caméra",
+    "text": "[en] Ajoutez une première caméra pour afficher son direct et lancer l'analyse."
+  },
+  "empty_reader": {
+    "title": "[en] Aucune caméra ne vous est attribuée",
+    "text": "[en] Demandez à un administrateur de vous donner accès aux caméras que vous devez surveiller."
+  },
+  "load_error": "[en] La liste des caméras n'a pas pu être chargée.",
+  "pagination": {
+    "label": "[en] Pagination de la liste des caméras",
+    "next": "[en] Page suivante",
+    "first": "[en] Revenir au début"
+  },
+  "toast": {
+    "disabled": "[en] Caméra désactivée.",
+    "enabled": "[en] Caméra réactivée.",
+    "disable_failed": "[en] La caméra n'a pas pu être désactivée. Réessayez.",
+    "enable_failed": "[en] La caméra n'a pas pu être réactivée. Réessayez.",
+    "not_found": "[en] Caméra introuvable"
+  },
+  "form": {
+    "create_title": "[en] Ajouter une caméra",
+    "edit_title": "[en] Modifier la caméra {{name}}",
+    "edit_title_loading": "[en] Modifier la caméra",
+    "loading": "[en] Chargement de la caméra...",
+    "load_error": "[en] La caméra n'a pas pu être chargée.",
+    "save": "[en] Enregistrer",
+    "saving": "[en] Enregistrement...",
+    "cancel": "[en] Annuler",
+    "show": "[en] Afficher",
+    "hide": "[en] Masquer",
+    "back": "[en] Retour aux caméras",
+    "groups": {
+      "identification": "[en] Identification",
+      "source": "[en] Source vidéo",
+      "technical": "[en] Caractéristiques techniques (facultatif)"
+    },
+    "source_notice": "[en] L'adresse de la source peut contenir un identifiant et un mot de passe. Elle est chiffrée et n'est jamais réaffichée : seul l'hôte reste visible.",
+    "current_source": "[en] Source actuelle :",
+    "address_hidden": "[en] adresse non affichée",
+    "fields": {
+      "code": {
+        "label": "[en] Code",
+        "help": "[en] Identifiant court et unique, par exemple PARKING-NORD-01. Lettres sans accent, chiffres, tirets et tirets bas.",
+        "read_only": "[en] Le code ne peut plus être modifié."
+      },
+      "name": {
+        "label": "[en] Nom",
+        "help": "[en] Nom affiché aux opérateurs, par exemple Parking nord, entrée."
+      },
+      "location": {
+        "label": "[en] Lieu (facultatif)",
+        "help": "[en] Bâtiment, niveau ou repère sur site."
+      },
+      "description": {
+        "label": "[en] Description (facultatif)",
+        "help": "[en] Ce que la caméra filme et toute information utile aux opérateurs."
+      },
+      "source_type": {
+        "label": "[en] Type de source",
+        "placeholder": "[en] Choisissez un type"
+      },
+      "source_url": {
+        "label": "[en] Adresse de la source",
+        "label_edit": "[en] Nouvelle adresse de la source (facultatif)",
+        "label_edit_required": "[en] Nouvelle adresse de la source",
+        "help": {
+          "RTSP": "[en] Par exemple rtsp://192.168.1.20:554/flux1, avec identifiant et mot de passe si la caméra les exige.",
+          "FILE": "[en] Chemin du fichier MP4 sur le serveur d'analyse, par exemple /data/videos/parking.mp4.",
+          "WEBCAM": "[en] Numéro ou chemin du périphérique, par exemple 0 ou /dev/video0."
+        },
+        "help_keep": "[en] Laissez vide pour conserver l'adresse actuelle."
+      },
+      "camera_type": {
+        "label": "[en] Modèle ou type (facultatif)",
+        "help": "[en] Par exemple dôme, bullet, PTZ."
+      },
+      "width": {
+        "label": "[en] Largeur en pixels (facultatif)",
+        "help": "[en] Par exemple 1920."
+      },
+      "height": {
+        "label": "[en] Hauteur en pixels (facultatif)",
+        "help": "[en] Par exemple 1080."
+      },
+      "fps": {
+        "label": "[en] Cadence de la source en images par seconde (facultatif)",
+        "help": "[en] Cadence d'origine de la caméra, par exemple 25."
+      }
+    },
+    "errors": {
+      "code_required": "[en] Saisissez le code de la caméra.",
+      "code_format": "[en] Le code ne peut contenir que des lettres sans accent, des chiffres, des tirets et des tirets bas.",
+      "code_taken": "[en] Ce code est déjà utilisé par une autre caméra.",
+      "name_required": "[en] Saisissez le nom de la caméra.",
+      "name_too_long": "[en] Le nom ne doit pas dépasser 120 caractères.",
+      "location_too_long": "[en] Le lieu ne doit pas dépasser 200 caractères.",
+      "description_too_long": "[en] La description ne doit pas dépasser 2 000 caractères.",
+      "source_type_required": "[en] Choisissez le type de source.",
+      "url_required": "[en] Saisissez l'adresse de la source.",
+      "url_required_on_type_change": "[en] Saisissez la nouvelle adresse : elle est obligatoire quand le type de source change.",
+      "url_rtsp": "[en] L'adresse doit commencer par rtsp:// ou rtsps:// et contenir un hôte, par exemple rtsp://192.168.1.20:554/flux1.",
+      "url_port": "[en] Le port de l'adresse n'est pas valide : indiquez un nombre entre 1 et 65535.",
+      "url_too_long": "[en] L'adresse ne doit pas dépasser 2 000 caractères.",
+      "camera_type_too_long": "[en] Le type ne doit pas dépasser 60 caractères.",
+      "positive_integer": "[en] Saisissez un nombre entier supérieur à 0.",
+      "fps_range": "[en] Saisissez une cadence supérieure à 0 et au plus égale à 240."
+    },
+    "alerts": {
+      "save_failed": "[en] L'enregistrement a échoué. Vérifiez les champs puis réessayez.",
+      "forbidden": "[en] Votre rôle ne permet pas de modifier cette caméra.",
+      "server_unreachable": "[en] Le serveur ne répond pas. Vos saisies sont conservées ; réessayez dans un instant."
+    },
+    "reader": {
+      "title": "[en] Action réservée aux administrateurs",
+      "text": "[en] Votre rôle permet de consulter les caméras, pas de les modifier."
+    },
+    "not_found": {
+      "title": "[en] Caméra introuvable",
+      "text": "[en] Cette caméra n'existe pas ou ne vous est pas attribuée."
+    },
+    "toast": {
+      "created": "[en] Caméra créée.",
+      "updated": "[en] Modifications enregistrées."
+    }
+  },
+  "live": {
+    "back": "[en] Caméras",
+    "title_loading": "[en] Direct de la caméra",
+    "loading": "[en] Chargement de la caméra...",
+    "load_error": "[en] Les informations de la caméra n'ont pas pu être chargées.",
+    "edit": "[en] Modifier la caméra",
+    "stream_label": "[en] Flux affiché",
+    "streams": {
+      "ai": "[en] Annoté",
+      "raw": "[en] Brut"
+    },
+    "mode": {
+      "ai": "[en] Annoté, jusqu'à 10 images par seconde : boîtes, numéros et états des véhicules à la cadence d'analyse.",
+      "raw": "[en] Brut, cadence d'origine de la caméra, sans annotation."
+    },
+    "video_label": {
+      "ai": "[en] Direct de la caméra {{name}}, flux annoté",
+      "raw": "[en] Direct de la caméra {{name}}, flux brut"
+    },
+    "fullscreen": "[en] Plein écran",
+    "exit_fullscreen": "[en] Quitter le plein écran",
+    "on_air": "[en] En direct",
+    "connecting": "[en] Connexion au flux...",
+    "unavailable": {
+      "title": "[en] Flux indisponible",
+      "text": {
+        "ai": "[en] Le moteur d'analyse ne publie pas ce flux pour le moment. Le flux brut est peut-être disponible.",
+        "raw": "[en] La caméra ne transmet pas d'image pour le moment. Vérifiez qu'elle est allumée et joignable."
+      },
+      "auto_retry": "[en] Nouvelle tentative automatique toutes les 15 secondes.",
+      "retry": "[en] Réessayer",
+      "show_raw": "[en] Voir le flux brut"
+    },
+    "denied": {
+      "title": "[en] Accès au flux refusé",
+      "text": "[en] Votre compte n'est pas autorisé à voir le direct de cette caméra. Contactez un administrateur."
+    },
+    "lost": {
+      "title": "[en] Connexion au flux perdue",
+      "countdown_one": "[en] Nouvelle tentative dans {{count}} seconde.",
+      "countdown_other": "[en] Nouvelle tentative dans {{count}} secondes.",
+      "retry_now": "[en] Réessayer maintenant"
+    },
+    "disabled": {
+      "title": "[en] Caméra désactivée",
+      "text": "[en] Le direct et l'analyse de cette caméra sont arrêtés.",
+      "writer": "[en] Vous pouvez la réactiver depuis la liste des caméras."
+    }
+  }
+}

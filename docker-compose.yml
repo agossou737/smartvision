@@ -35,11 +35,20 @@ services:
       # The browser on the host cannot reach the container IP that WebRTC advertises by default.
       MTX_WEBRTCADDITIONALHOSTS: 127.0.0.1
       # Any web page could otherwise read or publish streams through WHEP/WHIP on 127.0.0.1 (default origin *).
-      MTX_WEBRTCALLOWORIGINS: http://127.0.0.1:8889
+      MTX_WEBRTCALLOWORIGINS: http://localhost:5181
+      # Every action, the control API included, is authorized by the backend (POST /internal/mediamtx/auth).
+      MTX_AUTHMETHOD: http
+      MTX_AUTHHTTPADDRESS: http://host.docker.internal:8001/internal/mediamtx/auth
+      # Empty on purpose: a non-empty list would let its actions (api, metrics, pprof) skip the backend.
+      MTX_AUTHHTTPEXCLUDE: ""
+      MTX_API: "yes"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8554:8554"
       - "127.0.0.1:8889:8889"
       - "127.0.0.1:8189:8189/udp"
+      - "127.0.0.1:9997:9997"
 
 volumes:
   postgres-data:

@@ -1,0 +1,22 @@
+{
+  "skip_link": "Aller au contenu",
+  "toggle_menu": "Afficher ou masquer le menu",
+  "nav_label": "Navigation principale",
+  "nav": {
+    "cameras": "Caméras"
+  },
+  "roles": {
+    "SUPER_ADMIN": "Super administrateur",
+    "ADMIN": "Administrateur",
+    "SUPERVISOR": "Superviseur",
+    "OPERATOR": "Opérateur"
+  },
+  "user_menu": "Menu de {{name}}, {{role}}",
+  "logout": "Se déconnecter",
+  "not_found_title": "Page introuvable",
+  "not_found_text": "Cette adresse ne correspond à aucune page de Smart Vision.",
+  "back_to_cameras": "Retour aux caméras",
+  "error_title": "Cette page n'a pas pu s'afficher",
+  "error_text": "Une erreur inattendue l'empêche de s'afficher. Rechargez la page ; si le problème persiste, prévenez l'équipe d'exploitation.",
+  "reload": "Recharger la page"
+}

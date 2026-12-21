@@ -58,6 +58,7 @@ async def set_user_cameras(
     existing = set((await session.execute(select(Camera.id).where(Camera.id.in_(wanted)))).scalars())
     if unknown := wanted - existing:
         raise Unprocessable(f"unknown cameras: {sorted(unknown)}")
+    granted = set((await session.execute(select(UserCameraAccess.camera_id).where(UserCameraAccess.user_id == user_id))).scalars())
     await session.execute(delete(UserCameraAccess).where(UserCameraAccess.user_id == user_id))
     session.add_all(UserCameraAccess(user_id=user_id, camera_id=camera_id) for camera_id in wanted)
     record(
@@ -65,6 +66,7 @@ async def set_user_cameras(
         details={"camera_ids": sorted(wanted)},
     )
     await session.commit()
+    await request.app.state.mediamtx.kick_readers(granted - wanted)
     return _read(user, sorted(wanted))
 
 

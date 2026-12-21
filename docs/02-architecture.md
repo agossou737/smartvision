@@ -113,17 +113,17 @@ Le cahier des charges liste 7 services. Ils se répartissent ainsi en composants
 
 ### `frontend`
 
-- React, TypeScript strict, Vite, Tailwind CSS, shadcn/ui, Lucide, React Router, TanStack Query (données REST), Zustand (session, préférences d'affichage, état live poussé par WebSocket), Recharts, Axios.
-- Lecteur vidéo : WebRTC via WHEP (`RTCPeerConnection` natif, une trentaine de lignes, sans bibliothèque), repli en HLS si WebRTC est bloqué.
+- React, TypeScript strict, Vite, Tailwind CSS, shadcn/ui, Lucide, React Router, TanStack Query (données REST), client typé openapi-fetch généré depuis le contrat `docs/architecture/openapi.json`, Recharts ; Zustand seulement si un état partagé hors TanStack Query l'exige (état live poussé par WebSocket).
+- Lecteur vidéo : WebRTC via WHEP (`RTCPeerConnection` natif, une trentaine de lignes, sans bibliothèque), sans repli HLS en phase 9a.
 - Éditeur de zones : canvas posé sur une capture de la caméra ; les coordonnées sont stockées **normalisées entre 0 et 1**, donc indépendantes de la résolution.
 - Authentification : OIDC Authorization Code avec PKCE auprès de Keycloak, jeton conservé en mémoire, renouvellement silencieux.
 
 ### Infrastructure
 
-- **MediaMTX** : ingestion RTSP et RTMP, distribution WebRTC (WHEP) et HLS, API de contrôle, authentification HTTP déléguée.
+- **MediaMTX** : ingestion RTSP et RTMP, distribution WebRTC (WHEP), API de contrôle, authentification HTTP déléguée.
 - **PostgreSQL** : données persistantes (section 3).
 - **Redis** : transport des événements (Streams), configuration (pub/sub), heartbeats (clés avec TTL), dernier état live par caméra pour les nouveaux clients WebSocket.
-- **Keycloak** : realm `smart-vision`, client public `smart-vision-web` (PKCE), client confidentiel `smart-vision-ai` (compte de service), 4 rôles.
+- **Keycloak** : realm `smart-vision`, client public `smart-vision-frontend` (PKCE), client confidentiel `smart-vision-ai-engine` (compte de service), 4 rôles.
 - **Nginx** : TLS, en-têtes de sécurité, reverse proxy de `/api`, `/ws` et `/stream` (WHEP), service des fichiers statiques du frontend, limitation de débit sur `/api`.
 
 ## 2.4 Diagramme des flux de données
@@ -293,7 +293,7 @@ Cette réassociation reste **géométrique**. Une réidentification par apparenc
 | Tentatives de connexion | Détection de force brute de Keycloak ; limitation de débit Nginx sur `/api` |
 | Autorisation | Rôle et accès par caméra vérifiés **dans chaque endpoint**, 404 sur une caméra non autorisée |
 | Identifiants RTSP | Chiffrés en AES-256-GCM, clé fournie par OpenBao (variable d'environnement en développement), jamais renvoyés par l'API, masqués dans les journaux par un filtre de logging |
-| Flux vidéo | Lecture WebRTC et HLS autorisée par le backend (jeton et droit sur la caméra) ; ports RTSP de MediaMTX non exposés hors du réseau interne |
+| Flux vidéo | Lecture WebRTC autorisée par le backend (jeton et droit sur la caméra), publication et API de contrôle réservées au secret de service ; ports RTSP de MediaMTX non exposés hors du réseau interne |
 | Injection SQL | SQLAlchemy avec paramètres liés uniquement ; colonnes de tri en liste blanche |
 | Transport | TLS sur Nginx ; réseau interne Docker ou NetworkPolicy Kubernetes entre services |
 | Audit | `system_logs` : acteur, action, cible, résultat, adresse IP, sans données personnelles dans le message |
@@ -337,14 +337,14 @@ smart-vision/
 ├── frontend/
 │   ├── package.json
 │   └── src/
-│       ├── components/             # ui/ (shadcn), video/, zones/, charts/
-│       ├── pages/
-│       ├── layouts/
+│       ├── api/                    # client openapi-fetch généré, mappers, WHEP
+│       ├── auth/                   # session keycloak-js
+│       ├── components/             # ui/ (shadcn, non modifié) et composants partagés
+│       ├── features/<feature>/     # écrans, hooks et tests par fonctionnalité (shell, cameras)
 │       ├── hooks/
-│       ├── services/               # client Axios, WebSocket, WHEP
-│       ├── stores/                 # Zustand
-│       ├── types/
-│       └── routes/
+│       ├── lib/                    # types de champs, utilitaires
+│       ├── locales/                # fr (source), en
+│       └── styles/                 # thème ASIN
 ├── infrastructure/
 │   ├── docker/                     # Dockerfiles et variantes CPU / GPU
 │   ├── nginx/
@@ -418,10 +418,12 @@ Stockage des médias : le volume dépend de la conservation. Il faut compter env
 Écarts de la phase 8 avec la conception ci-dessus :
 
 - **Cadence du flux annoté** : `cam_ID_ai` ne contient que les images analysées, à la cadence d'analyse (10 images par seconde par défaut), et non la cadence native prévue en 1.4. Redessiner les dernières boîtes sur les images intermédiaires les décalerait des véhicules en mouvement. Le flux brut `cam_ID` reste disponible à la cadence native.
-- **Autorisation des lecteurs** : en développement, MediaMTX n'exige aucune authentification et n'écoute que sur `127.0.0.1`. La création des chemins par le backend et l'autorisation déléguée (`authMethod: http`) arrivent en phase 9 avec le frontend, son seul lecteur.
+- **Autorisation des lecteurs** : en phase 8, MediaMTX n'exigeait aucune authentification et n'écoutait que sur `127.0.0.1`. La phase 9a a levé cet écart : le backend crée les chemins et MediaMTX lui délègue chaque autorisation (`authMethod: http`).
 - **Coupure de caméra** (limite connue, à traiter en phase 10 avant l'envoi des événements au backend) : pendant une coupure, le temps continue de courir. À la reprise, les véhicules perdus depuis plus de 3 s ferment leur session et leurs places émettent `PARKING_FREED`, puis `PARKING_OCCUPIED` une vingtaine de secondes plus tard, alors que rien n'a bougé. Il faudra traiter une coupure plus longue que la tolérance de perte comme une pause.
 
 Points de sécurité reportés :
 
-- **Phase 9** : authentification des lecteurs et des publieurs sur MediaMTX (`authMethod: http`) ; contrôle du schéma et de l'hôte des URL fournies par le backend ; identifiants RTSP hors de la ligne de commande de FFmpeg (visible par `ps`) et filtrage de sa sortie d'erreur.
-- **Phase 11** : image MediaMTX depuis Harbor, épinglée par empreinte ; protocoles inutiles désactivés (RTMP, HLS, SRT) ; configuration ICE réelle au lieu de `webrtcAdditionalHosts` ; NetworkPolicy limitant l'accès à MediaMTX au backend et à `ai-engine` ; TLS sur RTSP et WebRTC ; poids YOLO fournis hors ligne dans l'image.
+- **Phase 9** : contrôle du schéma et de l'hôte des URL fournies par le backend. MediaMTX en est désormais aussi consommateur (chemins `cam_<id>` des caméras RTSP) : la liste d'hôtes autorisés reste à faire.
+- **Phase 10** : nouvelle vérification périodique des sessions de lecture établies (expiration du jeton, rôle retiré dans Keycloak, compte désactivé) ; aujourd'hui seuls la désactivation, la suppression d'une caméra et le retrait d'un droit coupent une lecture en cours.
+- **Phase 11** : image MediaMTX depuis Harbor, épinglée par empreinte ; protocoles inutiles désactivés (RTMP, HLS, SRT) ; configuration ICE réelle au lieu de `webrtcAdditionalHosts` ; NetworkPolicy limitant l'accès à MediaMTX au backend et à `ai-engine` ; TLS sur RTSP et WebRTC ; poids YOLO fournis hors ligne dans l'image ; identifiants RTSP et secret de service hors de la ligne de commande de FFmpeg (visible par `ps`) et filtrage de sa sortie d'erreur.
+- **Phase 11** : `/internal/*` jamais relayé par Nginx, port du backend joignable seulement depuis MediaMTX ; `limit_req` sur `/stream` ; dans le hook, lecture seule de l'utilisateur au lieu de sa création ou mise à jour à chaque appel.

@@ -1,7 +1,7 @@
 import base64
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     keycloak_audience: str = "smart-vision-api"
     jwks_url: str | None = None
     encryption_key: SecretStr
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:5181"]
+    mediamtx_api_url: str = "http://127.0.0.1:9997"
+    mediamtx_user: str = "smart-vision"
+    mediamtx_secret: SecretStr = Field(min_length=24)
 
     @field_validator("encryption_key")
     @classmethod
